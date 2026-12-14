@@ -1,0 +1,101 @@
+{
+  "protocol": "10 identical tuning questions, one cold-query measurement and three warm measurements per method. Cold query clears only query embeddings, not document features, OS cache or model. Embedding batch measurements use 16 texts. These are observations on one machine, not a statistical guarantee.",
+  "stages": {
+    "baseline": {
+      "retrieval": {
+        "semantic": {
+          "cold": {
+            "p50_ms": 8.05775006301701,
+            "p95_ms": 264.4039050326678,
+            "mean_ms": 54.48845000937581,
+            "samples": 10
+          },
+          "warm": {
+            "p50_ms": 2.153899986296892,
+            "p95_ms": 5.556545045692472,
+            "mean_ms": 2.7851066707322993,
+            "samples": 30
+          }
+        },
+        "keyword": {
+          "cold": {
+            "p50_ms": 0.3616499016061425,
+            "p95_ms": 0.5220800056122243,
+            "mean_ms": 0.3227599896490574,
+            "samples": 10
+          },
+          "warm": {
+            "p50_ms": 0.3395499661564827,
+            "p95_ms": 0.5773800890892744,
+            "mean_ms": 0.30274668242782354,
+            "samples": 30
+          }
+        },
+        "hybrid": {
+          "cold": {
+            "p50_ms": 8.213750086724758,
+            "p95_ms": 8.930625079665333,
+            "mean_ms": 8.239590027369559,
+            "samples": 10
+          },
+          "warm": {
+            "p50_ms": 2.786700031720102,
+            "p95_ms": 3.8652749033644795,
+            "mean_ms": 2.9331500098730126,
+            "samples": 30
+          }
+        }
+      },
+      "embedding_batch_16_seconds": 0.5538658001460135,
+      "embedding_repeat_batch_16_seconds": 0.5246568999718875
+    },
+    "optimized": {
+      "retrieval": {
+        "semantic": {
+          "cold": {
+            "p50_ms": 7.602049969136715,
+            "p95_ms": 18.359720031730813,
+            "mean_ms": 9.369800006970763,
+            "samples": 10
+          },
+          "warm": {
+            "p50_ms": 1.1687498772516847,
+            "p95_ms": 1.6211149748414748,
+            "mean_ms": 1.2374666674683492,
+            "samples": 30
+          }
+        },
+        "keyword": {
+          "cold": {
+            "p50_ms": 0.18764985725283623,
+            "p95_ms": 1.0539650218561287,
+            "mean_ms": 0.4026399925351143,
+            "samples": 10
+          },
+          "warm": {
+            "p50_ms": 0.14025007840245962,
+            "p95_ms": 0.2225950011052191,
+            "mean_ms": 0.13802001097549996,
+            "samples": 30
+          }
+        },
+        "hybrid": {
+          "cold": {
+            "p50_ms": 7.554900133982301,
+            "p95_ms": 9.111164906062184,
+            "mean_ms": 7.65410007443279,
+            "samples": 10
+          },
+          "warm": {
+            "p50_ms": 1.6284000594168901,
+            "p95_ms": 2.0475450088270004,
+            "mean_ms": 1.6657500062137842,
+            "samples": 30
+          }
+        }
+      },
+      "embedding_batch_16_seconds": 0.6382158999331295,
+      "embedding_repeat_batch_16_seconds": 4.75000124424696e-05
+    }
+  }
+}

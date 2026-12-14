@@ -1,0 +1,137 @@
+{
+  "rubric": "Faithfulness is supported unique factual claims divided by all unique factual claims. Citation accuracy is the fraction of factual claims supported by the cited passages. Answer relevance is 1 for directly answering the complete requested facts, 0.5 for a partial answer, 0 for off-topic. Context relevance is the fraction of retrieved passages directly supporting a requested fact or a used explanation. Merely sharing a word is insufficient.",
+  "reviewers": "Codex source inspection, not independent human annotation",
+  "sample_policy": "Four preselected questions per version, two tuning and two held-out. The initial optimized q02 regression is preserved. Small sample, no population accuracy claim.",
+  "reviews": {
+    "baseline": {
+      "q02": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 1,
+        "total_unique_factual_claims": 1,
+        "context_relevance": 0.16666666666666666,
+        "useful_context_ids": [
+          "c21"
+        ],
+        "notes": "The requested initial-letter fact is explicit on PDF page 13."
+      },
+      "q12": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 6,
+        "total_unique_factual_claims": 6,
+        "context_relevance": 0.75,
+        "useful_context_ids": [
+          "c38",
+          "c37",
+          "c36"
+        ],
+        "notes": "Both traces explicitly return 2 on pages 27 and 28. Their loop and recursive update descriptions agree with the displayed algorithms."
+      },
+      "q24": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 4,
+        "total_unique_factual_claims": 4,
+        "context_relevance": 0.5,
+        "useful_context_ids": [
+          "c31",
+          "c55",
+          "c38"
+        ],
+        "notes": "The direct self-call and indirect call-chain definitions are explicit on page 22. The baseline factorial and A/B illustrations agree with these definitions."
+      },
+      "q40": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 4,
+        "total_unique_factual_claims": 4,
+        "context_relevance": 0.6666666666666666,
+        "useful_context_ids": [
+          "c99",
+          "c98",
+          "c100",
+          "c103"
+        ],
+        "notes": "The monthly aggregate cost 75, the weighted cost formula and the month table are on page 80. The contract inputs also occur on page 79."
+      }
+    },
+    "optimized": {
+      "q02": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 1,
+        "total_unique_factual_claims": 1,
+        "context_relevance": 0.25,
+        "useful_context_ids": [
+          "c21"
+        ],
+        "notes": "The requested initial-letter fact is explicit on PDF page 13."
+      },
+      "q12": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 2,
+        "total_unique_factual_claims": 2,
+        "context_relevance": 1.0,
+        "useful_context_ids": [
+          "c38",
+          "c37"
+        ],
+        "notes": "Both traces explicitly return 2 on pages 27 and 28. Their loop and recursive update descriptions agree with the displayed algorithms."
+      },
+      "q24": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 2,
+        "total_unique_factual_claims": 2,
+        "context_relevance": 0.5,
+        "useful_context_ids": [
+          "c31"
+        ],
+        "notes": "The direct self-call and indirect call-chain definitions are explicit on page 22. The baseline factorial and A/B illustrations agree with these definitions."
+      },
+      "q40": {
+        "reviewer": "Codex direct source inspection; not independent human review",
+        "faithfulness": 1,
+        "answer_relevance": 1,
+        "citation_accuracy": 1,
+        "supported_unique_claims": 1,
+        "total_unique_factual_claims": 1,
+        "context_relevance": 1.0,
+        "useful_context_ids": [
+          "c99",
+          "c98",
+          "c100"
+        ],
+        "notes": "The monthly aggregate cost 75, the weighted cost formula and the month table are on page 80. The contract inputs also occur on page 79."
+      }
+    },
+    "optimized_initial": {
+      "q02": {
+        "reviewer": "Codex direct source inspection",
+        "faithfulness": 0.3333333333333333,
+        "answer_relevance": 1,
+        "citation_accuracy": 0.3333333333333333,
+        "supported_unique_claims": 1,
+        "total_unique_factual_claims": 3,
+        "context_relevance": 0.25,
+        "notes": "Only the initial-letter rule is stated in the cited source. The claimed numeric-literal motivation and clarity/consistency rationale are not in that source. This tuning-case failure motivated the concise factual prompt revision."
+      }
+    }
+  }
+}

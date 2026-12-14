@@ -1,0 +1,7 @@
+# Optional evaluation tools. Install into evaluation/.venv, not the app environment.
+ragas==0.2.15
+langchain-openai==0.3.35
+datasets==3.6.0
+fsspec==2025.3.0
+pandas==2.2.3
+pyarrow==20.0.0

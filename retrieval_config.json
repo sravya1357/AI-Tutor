@@ -1,0 +1,10 @@
+{
+  "chunk_tokens": 256,
+  "chunk_overlap": 0,
+  "semantic_percentile": 95,
+  "fusion": "score",
+  "semantic_weight": 0.75,
+  "top_k": 2,
+  "source_dataset_sha256": "6dfacf2616d5837967dfaec938581a1e8a8307107506ecf578acd928108b3c08",
+  "selection_document": "b820d903-f153-4944-8f43-13a24d998fa7"
+}

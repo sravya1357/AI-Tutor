@@ -1,0 +1,17 @@
+{
+  "collection": "b820d903-f153-4944-8f43-13a24d998fa7-rd59d6f68",
+  "chunks": 113,
+  "reindex_seconds": 11.769111499888822,
+  "generated_notes_preserved": false,
+  "original_index_backup": "data\\b820d903-f153-4944-8f43-13a24d998fa7\\backups\\20261214-131349-d59d6f68",
+  "configuration": {
+    "chunk_tokens": 256,
+    "chunk_overlap": 0,
+    "semantic_percentile": 95,
+    "fusion": "score",
+    "semantic_weight": 0.75,
+    "top_k": 2,
+    "source_dataset_sha256": "6dfacf2616d5837967dfaec938581a1e8a8307107506ecf578acd928108b3c08",
+    "selection_document": "b820d903-f153-4944-8f43-13a24d998fa7"
+  }
+}

@@ -1,0 +1,577 @@
+{
+  "schema_version": 1,
+  "document_name": "DAA - Unit 1.pdf",
+  "pdf_sha256": "904c566c1bd0f8c42dc012fe935d0d774856327a439bd395b3ef8a48afa9b5be",
+  "split_policy": "Fixed before optimization. q01-q20 tuning, q21-q40 held out. Questions share one PDF and some topics; this is not a cross-document benchmark.",
+  "annotation_policy": "Manually authored factual questions with page and literal evidence anchors. No model-generated labels. Reference facts describe this PDF; errors in the PDF are not silently corrected.",
+  "cases": [
+    {
+      "id": "q01",
+      "split": "tuning",
+      "question": "What is an algorithm, according to the PDF?",
+      "ground_truth": "A finite sequence of unambiguous instructions that transforms input into output.",
+      "evidence": [
+        {
+          "page": 6,
+          "quote": "sequence of unambiguous instructions"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q02",
+      "split": "tuning",
+      "question": "What character must an identifier begin with?",
+      "ground_truth": "A letter.",
+      "evidence": [
+        {
+          "page": 13,
+          "quote": "identifier begins with a letter"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q03",
+      "split": "tuning",
+      "question": "Are variable data types explicitly declared in this pseudocode?",
+      "ground_truth": "No. Simple types such as integer, float, char and boolean are assumed.",
+      "evidence": [
+        {
+          "page": 13,
+          "quote": "data types of variables are not explicitly declared"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q04",
+      "split": "tuning",
+      "question": "What is the default loop step when no step is specified?",
+      "ground_truth": "The default step is +1.",
+      "evidence": [
+        {
+          "page": 15,
+          "quote": "optional and taken as +1"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q05",
+      "split": "tuning",
+      "question": "What happens when break is executed inside a loop?",
+      "ground_truth": "It exits the loop in which it is specified.",
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "exit of the loop in which it is specified"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q06",
+      "split": "tuning",
+      "question": "What happens when return is executed inside a function?",
+      "ground_truth": "It exits the function.",
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "results in exit of the function"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q07",
+      "split": "tuning",
+      "question": "How are simple variables, arrays and records passed to procedures?",
+      "ground_truth": "Simple variables are passed by value. Arrays and records are passed by reference.",
+      "evidence": [
+        {
+          "page": 18,
+          "quote": "Simple variables are passed by value"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q08",
+      "split": "tuning",
+      "question": "What maximum value is returned for the array 10, 5, 15, 12?",
+      "ground_truth": "15.",
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "return 15"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q09",
+      "split": "tuning",
+      "question": "What is the base case of the recursive factorial algorithm?",
+      "ground_truth": "If n equals 1, return 1.",
+      "evidence": [
+        {
+          "page": 23,
+          "quote": "if(n=1)"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q10",
+      "split": "tuning",
+      "question": "What does the nonrecursive Factorial(3) trace return?",
+      "ground_truth": "6.",
+      "evidence": [
+        {
+          "page": 24,
+          "quote": "return 6"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q11",
+      "split": "tuning",
+      "question": "What recursive call is used when a is positive in RGCD(a,b)?",
+      "ground_truth": "RGCD(b % a, a).",
+      "evidence": [
+        {
+          "page": 26,
+          "quote": "return RGCD( b % a , a)"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q12",
+      "split": "tuning",
+      "question": "What do the iterative GCD(4,6) and recursive RGCD(4,6) traces return?",
+      "ground_truth": "Both traces return 2.",
+      "evidence": [
+        {
+          "page": 27,
+          "quote": "return 2"
+        },
+        {
+          "page": 28,
+          "quote": "return 2"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q13",
+      "split": "tuning",
+      "question": "How many golden disks were stacked in the Towers of Hanoi story?",
+      "ground_truth": "64 golden disks.",
+      "evidence": [
+        {
+          "page": 29,
+          "quote": "64 golden disks"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q14",
+      "split": "tuning",
+      "question": "What are the two disk-movement rules for Towers of Hanoi?",
+      "ground_truth": "Move only one disk at a time and place a smaller disk on a larger one, never a larger on a smaller.",
+      "evidence": [
+        {
+          "page": 30,
+          "quote": "Only one disk can be moved at a time"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q15",
+      "split": "tuning",
+      "question": "How many moves are required for three disks in the Hanoi example?",
+      "ground_truth": "7 moves.",
+      "evidence": [
+        {
+          "page": 32,
+          "quote": "steps required for 3 disks: 7"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q16",
+      "split": "tuning",
+      "question": "What is the permutation generator problem for n elements?",
+      "ground_truth": "Print all permutations of the given set.",
+      "evidence": [
+        {
+          "page": 34,
+          "quote": "print all permutations of the set"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q17",
+      "split": "tuning",
+      "question": "Which two components make up an algorithm's space requirement?",
+      "ground_truth": "A fixed part independent of inputs and outputs, and a variable part dependent on the instance.",
+      "evidence": [
+        {
+          "page": 39,
+          "quote": "sum of two components"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q18",
+      "split": "tuning",
+      "question": "How is the space requirement S(P) expressed?",
+      "ground_truth": "S(P) = c + SP(instance characteristics), with fixed and variable parts.",
+      "evidence": [
+        {
+          "page": 41,
+          "quote": "S(P) = c + SP(instance characteristics)"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q19",
+      "split": "tuning",
+      "question": "What space lower bound is given for the iterative array-sum algorithm?",
+      "ground_truth": "At least n+3 words, including the array and three scalar variables.",
+      "evidence": [
+        {
+          "page": 43,
+          "quote": "n+3"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q20",
+      "split": "tuning",
+      "question": "What recursion depth and space lower bound are given for RSum(a,n)?",
+      "ground_truth": "Depth n+1, requiring at least 3(n+1) words.",
+      "evidence": [
+        {
+          "page": 44,
+          "quote": "depth of the recursion stack is n+1"
+        },
+        {
+          "page": 44,
+          "quote": "space required"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q21",
+      "split": "test",
+      "question": "What does definiteness require of algorithm instructions?",
+      "ground_truth": "Instructions must be crisp and clear, without ambiguous or impermissible operations.",
+      "evidence": [
+        {
+          "page": 10,
+          "quote": "instructions should be crisp and clear"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q22",
+      "split": "test",
+      "question": "What is algorithm validation?",
+      "ground_truth": "Showing that the algorithm computes the correct answer for all legal inputs.",
+      "evidence": [
+        {
+          "page": 11,
+          "quote": "correct answer for all possible legal inputs"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q23",
+      "split": "test",
+      "question": "What are the two phases of testing a program?",
+      "ground_truth": "Debugging and profiling.",
+      "evidence": [
+        {
+          "page": 11,
+          "quote": "Debugging"
+        },
+        {
+          "page": 11,
+          "quote": "Profiling"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q24",
+      "split": "test",
+      "question": "What distinguishes direct from indirect recursion?",
+      "ground_truth": "Direct recursion calls itself. Indirect recursion calls another algorithm which calls the original algorithm.",
+      "evidence": [
+        {
+          "page": 22,
+          "quote": "direct recursive"
+        },
+        {
+          "page": 22,
+          "quote": "indirect recursive"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q25",
+      "split": "test",
+      "question": "Which two performance criteria are used to judge an algorithm?",
+      "ground_truth": "Space complexity and time complexity.",
+      "evidence": [
+        {
+          "page": 37,
+          "quote": "Space Complexity"
+        },
+        {
+          "page": 37,
+          "quote": "Time complexity"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q26",
+      "split": "test",
+      "question": "How do priori estimates differ from posteriori testing?",
+      "ground_truth": "Priori analysis estimates requirements independently of a machine. Posteriori testing measures actual program requirements on a machine.",
+      "evidence": [
+        {
+          "page": 38,
+          "quote": "machine independent"
+        },
+        {
+          "page": 38,
+          "quote": "machine dependent"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q27",
+      "split": "test",
+      "question": "What space requirement is calculated for Algorithm abc with three scalar variables?",
+      "ground_truth": "S(P) = 3 words.",
+      "evidence": [
+        {
+          "page": 42,
+          "quote": "Therefore S(P) = 3"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q28",
+      "split": "test",
+      "question": "What step counts are assigned to comments and assignment statements?",
+      "ground_truth": "Comments count as zero steps and assignment statements as one.",
+      "evidence": [
+        {
+          "page": 48,
+          "quote": "comments"
+        },
+        {
+          "page": 48,
+          "quote": "Assignment statement"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q29",
+      "split": "test",
+      "question": "Which two methods determine the step count of a program?",
+      "ground_truth": "The count-variable method and tabular method.",
+      "evidence": [
+        {
+          "page": 49,
+          "quote": "Method 1- count variable"
+        },
+        {
+          "page": 49,
+          "quote": "Method 2- tabular"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q30",
+      "split": "test",
+      "question": "What is the step-count formula for summing n array elements?",
+      "ground_truth": "2n+3.",
+      "evidence": [
+        {
+          "page": 51,
+          "quote": "2n+3"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q31",
+      "split": "test",
+      "question": "What is the step-count formula for adding two m by n matrices?",
+      "ground_truth": "2mn+2m+1.",
+      "evidence": [
+        {
+          "page": 56,
+          "quote": "2mn+2m+1"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q32",
+      "split": "test",
+      "question": "What type of bound does Big O describe?",
+      "ground_truth": "An upper bound.",
+      "evidence": [
+        {
+          "page": 58,
+          "quote": "upper bound"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q33",
+      "split": "test",
+      "question": "What type of bound does Omega describe?",
+      "ground_truth": "A lower bound.",
+      "evidence": [
+        {
+          "page": 60,
+          "quote": "lower bound"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q34",
+      "split": "test",
+      "question": "What bounds does Theta provide?",
+      "ground_truth": "Both an upper bound and a lower bound.",
+      "evidence": [
+        {
+          "page": 62,
+          "quote": "upper and lower bound"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q35",
+      "split": "test",
+      "question": "What runtime is listed for binary search?",
+      "ground_truth": "O(log n), logarithmic time.",
+      "evidence": [
+        {
+          "page": 71,
+          "quote": "Binary Search"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q36",
+      "split": "test",
+      "question": "What runtime is listed for merge sort?",
+      "ground_truth": "O(n log n), quasilinear time.",
+      "evidence": [
+        {
+          "page": 71,
+          "quote": "Merge sort"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q37",
+      "split": "test",
+      "question": "What is the key idea behind amortized analysis?",
+      "ground_truth": "Spread the cost of an expensive operation over several operations.",
+      "evidence": [
+        {
+          "page": 72,
+          "quote": "spread the cost of an expensive operation"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q38",
+      "split": "test",
+      "question": "Which three methods are used in amortized analysis?",
+      "ground_truth": "Aggregate, Accounting or banker's, and Potential or physicist's methods.",
+      "evidence": [
+        {
+          "page": 74,
+          "quote": "Aggregate method"
+        },
+        {
+          "page": 74,
+          "quote": "Accounting"
+        },
+        {
+          "page": 74,
+          "quote": "Potential"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q39",
+      "split": "test",
+      "question": "What monthly costs are specified in the maintenance contract example?",
+      "ground_truth": "50 dollars in Jan, Feb, Apr, May, Jul, Aug, Oct and Nov; 100 dollars in Mar, Jun and Sep; 200 dollars in Dec.",
+      "evidence": [
+        {
+          "page": 79,
+          "quote": "$50 each month"
+        },
+        {
+          "page": 79,
+          "quote": "$100 for every"
+        },
+        {
+          "page": 79,
+          "quote": "$200 for every"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    },
+    {
+      "id": "q40",
+      "split": "test",
+      "question": "What amortized monthly cost does the aggregate method obtain for the maintenance contract?",
+      "ground_truth": "75 dollars per month.",
+      "evidence": [
+        {
+          "page": 80,
+          "quote": "amortized cost for every month = 75"
+        }
+      ],
+      "review_status": "authored_from_pdf_text"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.env
+.venv/
+data/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.log
+evaluation/.venv/
+evaluation/work/

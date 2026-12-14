@@ -1,0 +1,7 @@
+{
+  "reason": "Correct annotation attribution. Codex is an AI assistant; these are not independently human-labelled answers.",
+  "old_file_sha256": "47a0e8a7af80aeaf0846ccc968e2e0c67bde32949ff5be5759059f247803faf8",
+  "new_file_sha256": "6dfacf2616d5837967dfaec938581a1e8a8307107506ecf578acd928108b3c08",
+  "question_answer_evidence_and_split_unchanged": true,
+  "core_cases_sha256": "182db1caac7e6ca14afd18448aab65b419ebd7b2e8631e43404e5005781695cc"
+}

@@ -1,0 +1,60 @@
+{
+  "label": "tuning-0",
+  "chunk_config": {
+    "chunk_tokens": 256,
+    "chunk_overlap": 0,
+    "semantic_percentile": 95
+  },
+  "k": 2,
+  "retrieval_kwargs": {
+    "fusion": "score",
+    "semantic_weight": 0.75
+  },
+  "tuning_metrics": {
+    "split": "tuning",
+    "mode": "score_0.75",
+    "k": 2,
+    "count": 20,
+    "precision": 0.525,
+    "recall": 1.0,
+    "hit_rate": 1.0,
+    "mrr": 0.975,
+    "ndcg": 0.9815464876785729,
+    "cold_query_p50_ms": 7.147149997763336,
+    "warm_query_p50_ms": 1.4393000165000558,
+    "warm_query_p95_ms": 1.862769981380552
+  },
+  "selection_utility": 0.9725412706875005,
+  "selection_rule": ".45 recall + .35 NDCG + .20 MRR - .008 K, tuning only; ties prefer smaller K then fewer chunks",
+  "dataset_sha256": "6dfacf2616d5837967dfaec938581a1e8a8307107506ecf578acd928108b3c08",
+  "tuning_case_ids": [
+    "q01",
+    "q02",
+    "q03",
+    "q04",
+    "q05",
+    "q06",
+    "q07",
+    "q08",
+    "q09",
+    "q10",
+    "q11",
+    "q12",
+    "q13",
+    "q14",
+    "q15",
+    "q16",
+    "q17",
+    "q18",
+    "q19",
+    "q20"
+  ],
+  "locked_at": "2026-12-14T07:26:17Z",
+  "annotation_amendment": {
+    "reason": "Correct annotation attribution. Codex is an AI assistant; these are not independently human-labelled answers.",
+    "old_file_sha256": "47a0e8a7af80aeaf0846ccc968e2e0c67bde32949ff5be5759059f247803faf8",
+    "new_file_sha256": "6dfacf2616d5837967dfaec938581a1e8a8307107506ecf578acd928108b3c08",
+    "question_answer_evidence_and_split_unchanged": true,
+    "core_cases_sha256": "182db1caac7e6ca14afd18448aab65b419ebd7b2e8631e43404e5005781695cc"
+  }
+}

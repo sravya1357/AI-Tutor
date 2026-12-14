@@ -1,0 +1,372 @@
+{
+  "stage": "optimized",
+  "sample_ids": [
+    "q02",
+    "q12",
+    "q24",
+    "q40"
+  ],
+  "rows": [
+    {
+      "case_id": "q02",
+      "split": "tuning",
+      "question": "What character must an identifier begin with?",
+      "reference": "A letter.",
+      "references": [
+        {
+          "page": 13,
+          "quote": "identifier begins with a letter"
+        }
+      ],
+      "answer": "An identifier must begin with a letter.",
+      "error": null,
+      "partial": false,
+      "retrieval_seconds": 0.5989493001252413,
+      "first_text_seconds": 37.58361930004321,
+      "response_seconds": 37.58361930004321,
+      "sources": [
+        {
+          "id": "c21",
+          "page": 13,
+          "section": 19,
+          "module_id": "m4",
+          "module_title": "Pseudocode Conventions",
+          "heading": "Pseudocode Conventions Cont\u2026",
+          "level": 2,
+          "text": "Pseudocode Conventions Cont\u2026\n3. An identifier begins with a letter. The data types of variables are not explicitly\ndeclared. We assume simple data types such as integer, float, char,\nboolean and so on. Compound data types can be formed with records.\nIn this example,link is a pointer to the record type node.",
+          "score": 1.0
+        }
+      ],
+      "contexts": [
+        {
+          "id": "c21",
+          "page": 13,
+          "section": 19,
+          "module_id": "m4",
+          "module_title": "Pseudocode Conventions",
+          "heading": "Pseudocode Conventions Cont\u2026",
+          "level": 2,
+          "text": "Pseudocode Conventions Cont\u2026\n3. An identifier begins with a letter. The data types of variables are not explicitly\ndeclared. We assume simple data types such as integer, float, char,\nboolean and so on. Compound data types can be formed with records.\nIn this example,link is a pointer to the record type node.",
+          "score": 1.0
+        },
+        {
+          "id": "c32",
+          "page": 22,
+          "section": 29,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Examples:",
+          "level": 4,
+          "text": "Examples:\n1. Factorial.\n2. Greatest Common Divisor (GCD).\n3.Towers of Hanoi.\n4. Permutation Generator.",
+          "score": 0.42982
+        },
+        {
+          "id": "c31",
+          "page": 22,
+          "section": 28,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Recursive Algorithms",
+          "level": 2,
+          "text": "Recursive Algorithms\nAn algorithm is recursive if an algorithm is invoked by itself.\nAn algorithm that calls itself is direct recursive.\nAn algorithm A is said to be indirect recursive if it calls another\nalgorithm which in turn calls algorithm A.",
+          "adjacent_to": "c32"
+        },
+        {
+          "id": "c33",
+          "page": 23,
+          "section": 30,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Algorithm - Factorial",
+          "level": 4,
+          "text": "Algorithm - Factorial\nAlgorithm to find factorial of a\nnumber without recursion\nAlgorithm to find factorial of a\nnumber with recursion\nAlgorithm Factorial(n)\n{\nfact := 1;\nfor i := n to 1 step -1 do\n{\nAlgorithm RFactorial(n)\n{\nif(n=1)\n{\nreturn 1;\n}\nelse\n{\nfact := fact * i;\n}\nreturn fact;\n}\nreturn n * RFactorial(n-1);\n}\n}",
+          "adjacent_to": "c32"
+        }
+      ],
+      "ollama_rss_before": {
+        "processes": 2,
+        "rss_mb": 14.76953125,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "ollama_rss_after": {
+        "processes": 2,
+        "rss_mb": 12.390625,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "reference_citation_precision": 1.0,
+      "context_anchor_precision": 0.25,
+      "citation_id_validity": 1.0,
+      "manual_review": null,
+      "ragas": {
+        "faithfulness": {
+          "value": 1.0,
+          "error": null,
+          "seconds": 66.78141480009072
+        },
+        "answer_relevance": {
+          "value": 0.679885719676131,
+          "error": null,
+          "seconds": 9.106974200112745
+        }
+      },
+      "first_text_measurement_note": "No incremental answer event was emitted for this short answer. Its first visible text arrived with the final done event."
+    },
+    {
+      "case_id": "q12",
+      "split": "tuning",
+      "question": "What do the iterative GCD(4,6) and recursive RGCD(4,6) traces return?",
+      "reference": "Both traces return 2.",
+      "references": [
+        {
+          "page": 27,
+          "quote": "return 2"
+        },
+        {
+          "page": 28,
+          "quote": "return 2"
+        }
+      ],
+      "answer": "The iterative GCD(4,6) returns 2, and the recursive RGCD(4,6) returns 2. Both algorithms compute the greatest common divisor of 4 and 6, which is 2.",
+      "error": null,
+      "partial": false,
+      "retrieval_seconds": 0.07491840003058314,
+      "first_text_seconds": 57.054263200145215,
+      "response_seconds": 67.03668339992873,
+      "sources": [
+        {
+          "id": "c38",
+          "page": 28,
+          "section": 35,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Algorithm Tracing - GCD with recursion",
+          "level": 4,
+          "text": "Algorithm Tracing - GCD with recursion\nTracing Algorithm RGCD(4,6)(stack,LIFO)\nAlgorithm to find GCD of two\nnumbers with recursion\nreturn 2\nRGCD(4%2,2)\na := 0\nb := 2\nif(0 >0)  //false\nelse\nreturn 2\nreturn 2\nRGCD(6%4,4)\na := 2\nb := 4\nif(2>0)  //true\n{\nreturn RGCD(4%2,2)\n}\nAlgorithm RGCD(a , b)\n{\nif(a > 0)\n{\nreturn RGCD(b % a , a);\n}\nelse\n{\nreturn 2\nRGCD(4 , 6)\na := 4\nb := 6\nif(4>0)  //true\n{\nreturn RGCD(6%4,4)\n}\nreturn b;\n}\n}",
+          "score": 1.0
+        },
+        {
+          "id": "c37",
+          "page": 27,
+          "section": 34,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Algorithm Tracing \u2013 GCD without recursion",
+          "level": 4,
+          "text": "Algorithm Tracing \u2013 GCD without recursion\nTracing Algorithm GCD(4,6) ( iterations)\nAlgorithm to find GCD of two\nnumbers without recursion\nGCD(4,6)\na := 4\nb := 6\n0 > 0\n//false\nreturn 2\n2 > 0  //true\n{\nt := 2\na := 4%2 =0\nb := 2\n}\nwhile 4 > 0 do\n//true\n{\nt := 4\na := 6%4 = 2\nb := 4\n}\nAlgorithm GCD(a,b)\n{\nwhile a > 0 do\n{\nt := a;\na := b % a;\nb := t;\n}\nreturn b;\n}",
+          "score": 0.780718
+        }
+      ],
+      "contexts": [
+        {
+          "id": "c38",
+          "page": 28,
+          "section": 35,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Algorithm Tracing - GCD with recursion",
+          "level": 4,
+          "text": "Algorithm Tracing - GCD with recursion\nTracing Algorithm RGCD(4,6)(stack,LIFO)\nAlgorithm to find GCD of two\nnumbers with recursion\nreturn 2\nRGCD(4%2,2)\na := 0\nb := 2\nif(0 >0)  //false\nelse\nreturn 2\nreturn 2\nRGCD(6%4,4)\na := 2\nb := 4\nif(2>0)  //true\n{\nreturn RGCD(4%2,2)\n}\nAlgorithm RGCD(a , b)\n{\nif(a > 0)\n{\nreturn RGCD(b % a , a);\n}\nelse\n{\nreturn 2\nRGCD(4 , 6)\na := 4\nb := 6\nif(4>0)  //true\n{\nreturn RGCD(6%4,4)\n}\nreturn b;\n}\n}",
+          "score": 1.0
+        },
+        {
+          "id": "c37",
+          "page": 27,
+          "section": 34,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Algorithm Tracing \u2013 GCD without recursion",
+          "level": 4,
+          "text": "Algorithm Tracing \u2013 GCD without recursion\nTracing Algorithm GCD(4,6) ( iterations)\nAlgorithm to find GCD of two\nnumbers without recursion\nGCD(4,6)\na := 4\nb := 6\n0 > 0\n//false\nreturn 2\n2 > 0  //true\n{\nt := 2\na := 4%2 =0\nb := 2\n}\nwhile 4 > 0 do\n//true\n{\nt := 4\na := 6%4 = 2\nb := 4\n}\nAlgorithm GCD(a,b)\n{\nwhile a > 0 do\n{\nt := a;\na := b % a;\nb := t;\n}\nreturn b;\n}",
+          "score": 0.780718
+        }
+      ],
+      "ollama_rss_before": {
+        "processes": 2,
+        "rss_mb": 12.390625,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "ollama_rss_after": {
+        "processes": 2,
+        "rss_mb": 10.09765625,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "reference_citation_precision": 1.0,
+      "context_anchor_precision": 1.0,
+      "citation_id_validity": 1.0,
+      "manual_review": null,
+      "ragas": null
+    },
+    {
+      "case_id": "q24",
+      "split": "test",
+      "question": "What distinguishes direct from indirect recursion?",
+      "reference": "Direct recursion calls itself. Indirect recursion calls another algorithm which calls the original algorithm.",
+      "references": [
+        {
+          "page": 22,
+          "quote": "direct recursive"
+        },
+        {
+          "page": 22,
+          "quote": "indirect recursive"
+        }
+      ],
+      "answer": "Direct recursion occurs when an algorithm calls itself directly, while indirect recursion occurs when an algorithm calls another algorithm that eventually calls the original algorithm.",
+      "error": null,
+      "partial": false,
+      "retrieval_seconds": 0.2520662001334131,
+      "first_text_seconds": 25.73050140007399,
+      "response_seconds": 32.46934509999119,
+      "sources": [
+        {
+          "id": "c31",
+          "page": 22,
+          "section": 28,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Recursive Algorithms",
+          "level": 2,
+          "text": "Recursive Algorithms\nAn algorithm is recursive if an algorithm is invoked by itself.\nAn algorithm that calls itself is direct recursive.\nAn algorithm A is said to be indirect recursive if it calls another\nalgorithm which in turn calls algorithm A.",
+          "score": 1.0
+        }
+      ],
+      "contexts": [
+        {
+          "id": "c31",
+          "page": 22,
+          "section": 28,
+          "module_id": "m6",
+          "module_title": "Recursive Algorithms",
+          "heading": "Recursive Algorithms",
+          "level": 2,
+          "text": "Recursive Algorithms\nAn algorithm is recursive if an algorithm is invoked by itself.\nAn algorithm that calls itself is direct recursive.\nAn algorithm A is said to be indirect recursive if it calls another\nalgorithm which in turn calls algorithm A.",
+          "score": 1.0
+        },
+        {
+          "id": "c45",
+          "page": 34,
+          "section": 42,
+          "module_id": "m8",
+          "module_title": "Permutation generator",
+          "heading": "Example:",
+          "level": 4,
+          "text": "Example:\nPermutations for set { a,b,c }\nPermutations for set { a,b,c,d }\na,b,c\na,c,b\nb,a,c\nb,c,a\nc.b,a\nc,a,b\nThe expression \u201cfollowed by all the permutations\u201d is the clue to recursion.\nIt implies that we can find the permutations of n elements, if we have an\nalgorithm to find permutations n-1 elements.",
+          "score": 0.248993
+        }
+      ],
+      "ollama_rss_before": {
+        "processes": 2,
+        "rss_mb": 10.09765625,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "ollama_rss_after": {
+        "processes": 2,
+        "rss_mb": 7.2734375,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "reference_citation_precision": 1.0,
+      "context_anchor_precision": 0.5,
+      "citation_id_validity": 1.0,
+      "manual_review": null,
+      "ragas": null
+    },
+    {
+      "case_id": "q40",
+      "split": "test",
+      "question": "What amortized monthly cost does the aggregate method obtain for the maintenance contract?",
+      "reference": "75 dollars per month.",
+      "references": [
+        {
+          "page": 80,
+          "quote": "amortized cost for every month = 75"
+        }
+      ],
+      "answer": "The amortized monthly cost obtained by the aggregate method for the maintenance contract is $75.",
+      "error": null,
+      "partial": false,
+      "retrieval_seconds": 0.10272630001418293,
+      "first_text_seconds": 58.83685360010713,
+      "response_seconds": 64.2572186999023,
+      "sources": [
+        {
+          "id": "c99",
+          "page": 80,
+          "section": 82,
+          "module_id": "m14",
+          "module_title": "Amortized Analysis",
+          "heading": "Aggregate Method",
+          "level": 4,
+          "text": "Aggregate Method\nThe amortized cost of each operation = (upper bound on sum of actual cost)/n\nBy aggregate method,\nCost = 200*(1*n/12) + 100*(3*n/12) + 50*(8*n/12) = 75n\nTherefore, amortized cost for every month = 75\nMonth\nJan\nFeb\nMar\nApr\nMay\nJune\nJuly\nAug\nSep\nOct\nNov\nDec\nActual Cost\n50\n50\n100\n50\n50\n100\n50\n50\n100\n50\n50\n200\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\nAmortized\nCost",
+          "score": 0.890964
+        }
+      ],
+      "contexts": [
+        {
+          "id": "c99",
+          "page": 80,
+          "section": 82,
+          "module_id": "m14",
+          "module_title": "Amortized Analysis",
+          "heading": "Aggregate Method",
+          "level": 4,
+          "text": "Aggregate Method\nThe amortized cost of each operation = (upper bound on sum of actual cost)/n\nBy aggregate method,\nCost = 200*(1*n/12) + 100*(3*n/12) + 50*(8*n/12) = 75n\nTherefore, amortized cost for every month = 75\nMonth\nJan\nFeb\nMar\nApr\nMay\nJune\nJuly\nAug\nSep\nOct\nNov\nDec\nActual Cost\n50\n50\n100\n50\n50\n100\n50\n50\n100\n50\n50\n200\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\nAmortized\nCost",
+          "score": 0.890964
+        },
+        {
+          "id": "c98",
+          "page": 79,
+          "section": 81,
+          "module_id": "m14",
+          "module_title": "Amortized Analysis",
+          "heading": "Example problem: Maintenance Contract",
+          "level": 4,
+          "text": "Example problem: Maintenance Contract\n1. $50 each month for Jan, Feb, Apr, May, July, Aug, Oct, Nov\n2. $100 for every March, Jun and Sep\n3. $200 for every Dec\n\u2022Goal is to find upper-bound on the cost of this maintenance contract as a\nfunction of number of months.\nWe can solve using all 3 methods:\n\u2022Aggregate Method\n\u2022Accounting Method\n\u2022Potential Method",
+          "score": 0.872318
+        },
+        {
+          "id": "c100",
+          "page": 81,
+          "section": 82,
+          "module_id": "m14",
+          "module_title": "Amortized Analysis",
+          "heading": "Aggregate Method",
+          "level": 4,
+          "text": "P(i) = amortized(i) \u2013 actual(i) + P(i-1)\nP(Jan) = 75 \u2013 50 + 0 = 25\nP(Sep) = 75 \u2013 100 + 100 = 75\nP(May) = 75 \u2013 50 + 50 = 75\nP(Feb) = 75 \u2013 50 + 25 = 50\nP(Oct) = 75 \u2013 50 + 75 = 75\nP(Jun) = 75 \u2013 100 + 75 = 50\nP(Mar) = 75 \u2013 100 + 50 = 25\nP(Nov) = 75 \u2013 50 + 75 = 125\nP(Jul) = 75 \u2013 50 + 50 = 75\nP(Apr) = 75 \u2013 50 + 25 = 50\nP(Dec) = 75 \u2013 200 + 125 = 0\nP(Aug) = 75 \u2013 50 + 75 = 100\nMonth\nJan\nFeb\nMar\nApr\nMay\nJune\nJuly\nAug\nSep\nOct\nNov\nDec\nActual Cost\n50\n50\n100\n50\n50\n100\n50\n50\n100\n50\n50\n200\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\n75\nAmortized\nCost\n25\n50\n25\n50\n75\n50\n75\n100\n75\n100\n125\n0\nPotential\nFunction\nP(i)",
+          "adjacent_to": "c99"
+        }
+      ],
+      "ollama_rss_before": {
+        "processes": 2,
+        "rss_mb": 7.2734375,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "ollama_rss_after": {
+        "processes": 2,
+        "rss_mb": 16.9375,
+        "note": "Sum of Ollama process RSS at sample boundary; shared pages may be counted more than once."
+      },
+      "reference_citation_precision": 1.0,
+      "context_anchor_precision": 0.3333333333333333,
+      "citation_id_validity": 1.0,
+      "manual_review": null,
+      "ragas": null
+    }
+  ],
+  "prior_run_file": "answers_optimized_initial.json",
+  "prompt_change_reason": "Tuning case q02 added unsupported motivations. Revised prompt asks factual questions in one or two sentences and forbids unsupported benefits. Retrieval selection remains fixed.",
+  "prior_response_seconds": [
+    48.090314500033855,
+    78.91425330005586,
+    33.12134819990024,
+    92.92877919995226
+  ],
+  "failed_attempts": [],
+  "ragas_protocol": {
+    "version": "0.2.15",
+    "model": "qwen3:4b",
+    "answer_relevance_strictness": 1,
+    "faithfulness_prompt_examples": 0,
+    "context_relevance": "RAGAS AspectCritic, binary evidence sufficiency, one judgment",
+    "limitations": "Same small local model generates and judges. Self-judge bias. Small sample. Manual review required."
+  }
+}

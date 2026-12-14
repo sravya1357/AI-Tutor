@@ -1,0 +1,11 @@
+{
+  "captured_at": "2026-12-14T07:03:26.609216+00:00",
+  "document_id": "b820d903-f153-4944-8f43-13a24d998fa7",
+  "document_name": "DAA - Unit 1.pdf",
+  "pdf_sha256": "904c566c1bd0f8c42dc012fe935d0d774856327a439bd395b3ef8a48afa9b5be",
+  "files": {
+    "pipeline.py": "9c2c1d9c9b8a5583cce7e3353d79d747d974e51cf2e3df6f338da9fd14151167",
+    "generation.py": "0405b5baa66a9fea64a35433ad14d7333834cbc58b663e31949972bfb13b491a",
+    "main.py": "655e742e61b654bdc33898b3d0da995042f4da8707db48b00cc604bb28800246"
+  }
+}
