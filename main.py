@@ -4,6 +4,8 @@ import os
 import re
 import shutil
 import hashlib
+import asyncio
+import psutil
 from collections import OrderedDict
 from time import perf_counter
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +28,8 @@ from pydantic import BaseModel, Field, ConfigDict
 import generation as gen
 import pipeline as rag
 import learning
+import web_learning
+from lesson_queue import LessonExecutor
 
 load_dotenv()
 ROOT = Path("data")
@@ -35,6 +39,8 @@ busy = set()
 indices = {}
 answer_cache = OrderedDict()
 lesson_jobs = set()
+lesson_live = {}
+lesson_prefetch = set()
 LearningLevel = Literal["easy", "intermediate", "expert"]
 
 
@@ -51,6 +57,11 @@ def load_chunks(path):
     file = path / "chunks.json"
     stat = file.stat()
     return cached_chunks(str(file),stat.st_mtime_ns,stat.st_size)
+
+
+@lru_cache(maxsize=16)
+def content_digest(path_string, stamp, size):
+    return hashlib.sha256(json.dumps(cached_chunks(path_string, stamp, size), sort_keys=True).encode()).hexdigest()
 
 
 def save(path, obj):
@@ -74,10 +85,16 @@ async def lifespan(app):
         if meta["status"] == "processing":
             save(path, dict(meta, status="partial" if meta["chunks"] else "failed",
                             error="Processing was interrupted. Retry or re-upload."))
-    with ThreadPoolExecutor(max_workers=1) as pool, ThreadPoolExecutor(max_workers=1) as lessons:
+    with ThreadPoolExecutor(max_workers=1) as pool, LessonExecutor() as lessons, ThreadPoolExecutor(max_workers=1) as web:
         app.state.pool = pool
         app.state.lessons = lessons
-        yield
+        cache_dir = ROOT / "web_cache"
+        web_learning._search_cache.directory = cache_dir / "evidence"
+        app.state.web_lessons = web_learning.WebLessons(web, inference, lessons, cache_dir / "explanations")
+        try:
+            yield
+        finally:
+            app.state.web_lessons.close()
 
 
 app = FastAPI(title="AI Tutor – Structured Knowledge Engine", lifespan=lifespan)
@@ -200,6 +217,30 @@ def documents():
         return sorted([read(p) for p in ROOT.glob("*/meta.json")], key=lambda d:d["created"], reverse=True)
 
 
+@app.get("/api/documents/history")
+def document_history():
+    with lock:
+        rows = []
+        for file in (ROOT / "history").glob("*/meta.json"):
+            if not (file.parent / "source.pdf").exists():
+                continue
+            meta = read(file)
+            rows.append(dict(id=meta["id"], name=meta["name"], pages=meta.get("pages", 0),
+                             created=meta["created"], deleted_at=meta.get("deleted_at", file.stat().st_mtime)))
+        return sorted(rows, key=lambda row: row["deleted_at"], reverse=True)
+
+
+@app.get("/api/documents/history/{doc}/pdf")
+def archived_pdf(doc: UUID):
+    with lock:
+        path = ROOT / "history" / str(doc)
+        if not (path / "meta.json").exists() or not (path / "source.pdf").exists():
+            raise HTTPException(404, "Archived PDF not found.")
+        meta = read(path / "meta.json")
+        return FileResponse(path / "source.pdf", media_type="application/pdf", filename=meta["name"],
+                            content_disposition_type="inline")
+
+
 @app.post("/api/documents", status_code=202)
 def upload(file: UploadFile):
     import time
@@ -241,13 +282,22 @@ def delete(doc: UUID):
         path = folder(doc)
         if path.name in busy:
             raise HTTPException(409, "Wait until processing ends.")
+        archive = ROOT / "history" / path.name
+        if archive.exists():
+            raise HTTPException(409, "This PDF is already in history.")
+        meta = read(path / "meta.json")
         collections = [c.name if hasattr(c,"name") else c for c in db().list_collections()]
         for name in collections:
             if name == path.name or name.startswith(path.name+"-r"):
                 db().delete_collection(name)
         indices.pop(path.name, None)
-        shutil.rmtree(path)
-        return {"deleted": str(doc)}
+        archive.parent.mkdir(exist_ok=True)
+        # Move within the data directory so the original PDF and saved study
+        # files remain intact while the document leaves the active library.
+        path.rename(archive)
+        import time
+        save(archive / "meta.json", dict(meta, status="archived", deleted_at=time.time()))
+        return {"deleted": str(doc), "archived": True}
 
 
 @app.get("/api/documents/{doc}/knowledge", response_model=gen.Knowledge)
@@ -271,7 +321,7 @@ def module_list(doc: UUID):
                 for m in read(path)["modules"]]
 
 
-def lesson_snapshot(doc, module_id, level):
+def lesson_snapshot(doc, module_id, level, expanded=False):
     path = folder(doc)
     notes = path / "knowledge.json"
     if not notes.exists():
@@ -281,19 +331,29 @@ def lesson_snapshot(doc, module_id, level):
         raise HTTPException(404, "Module not found.")
     stat = (path / "chunks.json").stat()
     structure = [(t["title"], t.get("source_chunk_ids") or t["chunk_ids"]) for t in module["topics"]]
-    version = hashlib.sha256(json.dumps([
-        str(doc), module_id, stat.st_mtime_ns, stat.st_size, structure, learning.REVISION,
-        os.getenv("OLLAMA_MODEL"), os.getenv("OLLAMA_NUM_CTX"),
-    ]).encode()).hexdigest()
-    file = path / "lessons" / f"{hashlib.sha256(module_id.encode()).hexdigest()}-{level}.json"
-    return path, module, version, file
+    content = content_digest(str(path / "chunks.json"), stat.st_mtime_ns, stat.st_size)
+    signature = [
+        str(doc), module_id, content, module["title"], structure, learning.REVISION,
+        gen.configuration(level),
+    ]
+    if not expanded:
+        signature.append("concise-v5")
+    version = hashlib.sha256(json.dumps(signature).encode()).hexdigest()
+    suffix = "" if expanded else "-concise"
+    file = path / "lessons" / f"{hashlib.sha256(module_id.encode()).hexdigest()}-{level}{suffix}.json"
+    return path, dict(module, expanded=expanded), version, file
 
 
 def lesson_state(module, level, version, file):
-    stored = read(file) if file.exists() else {}
+    if (file, version) in lesson_live:
+        return lesson_live[file, version]
+    try:
+        stored = read(file) if file.exists() else {}
+    except (OSError, ValueError):
+        stored = {}
     if stored.get("version") == version:
         return stored
-    return dict(version=version, level=level, status="idle", parts=[], total=0,
+    return dict(version=version, level=level, expanded=module.get("expanded", False), status="idle", parts=[], total=0,
                 module_id=module["module_id"], title=module["title"],
                 topics=[t["title"] for t in module["topics"]])
 
@@ -310,15 +370,95 @@ def module_preview(doc: UUID, module_id: str):
         }
 
 
+def web_lesson_context(doc, module_id, level, expanded=False):
+    path, module, version, _ = lesson_snapshot(doc, module_id, level, expanded)
+    module = dict(module, expanded=expanded)
+    notes = path / "knowledge.json"
+    if notes.exists():
+        knowledge = read(notes)
+        preceding = []
+        for candidate in knowledge["modules"]:
+            if candidate["module_id"] == module_id:
+                break
+            preceding.append(candidate)
+        parent = next((m["title"] for m in reversed(preceding)
+                       if re.match(r"(?i)^(unit|chapter|part)\b", m["title"])), knowledge.get("subject", ""))
+        module = dict(module, parent_topic=parent)
+    key = (str(doc), module_id, level, version, web_learning.REVISION)
+    chunks = [c for c in load_chunks(path) if c["module_id"] == module_id]
+    return key, module, chunks
+
+
+@app.get("/api/documents/{doc}/modules/{module_id}/web/{level}")
+def get_web_lesson(doc: UUID, module_id: str, level: LearningLevel, expanded: bool = False):
+    with lock:
+        key, _, _ = web_lesson_context(doc, module_id, level, expanded)
+    return app.state.web_lessons.status(key)
+
+
+@app.post("/api/documents/{doc}/modules/{module_id}/web/{level}", status_code=202)
+def start_web_lesson(doc: UUID, module_id: str, level: LearningLevel, regenerate: bool = False, expanded: bool = False):
+    with lock:
+        key, module, chunks = web_lesson_context(doc, module_id, level, expanded)
+        if not expanded and not regenerate and app.state.web_lessons.status(key).get("status") == "idle":
+            full_key, _, _ = web_lesson_context(doc, module_id, level, True)
+            cached = app.state.web_lessons.status(full_key)
+            if cached.get("status") in ("ready", "partial"):
+                app.state.web_lessons.cache.put(key, cached, web_learning.setting("WEB_EXPLANATION_CACHE_TTL",86400,30,604800))
+    return app.state.web_lessons.start(key, module, level, chunks, regenerate=regenerate)
+
+
+def state_stream(reader):
+    async def events():
+        previous = None
+        while True:
+            with lock:
+                state = reader()
+                line = json.dumps(state, ensure_ascii=False) + "\n"
+            if line != previous:
+                yield line
+                previous = line
+            if state["status"] not in ("queued", "generating", "waiting", "searching", "preparing", "ranking", "cancelling"):
+                return
+            await asyncio.sleep(.15)
+    return StreamingResponse(events(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/documents/{doc}/modules/{module_id}/web/{level}/stream")
+def stream_web_lesson(doc: UUID, module_id: str, level: LearningLevel, expanded: bool = False):
+    with lock:
+        key, _, _ = web_lesson_context(doc, module_id, level, expanded)
+    return state_stream(lambda: app.state.web_lessons.status(key))
+
+
 def create_lesson(doc, module_id, level, version, file, module, state, plan=None, started=None):
     job = (file, version)
     started = perf_counter() if started is None else started
     continuation = False
+    paused = False
+    section_metrics = {}
+
+    def progress(update):
+        with lock:
+            if update.get("draft"):
+                state["draft"] = dict(update["draft"], topic_index=plan[len(state["parts"])]["topic_index"])
+            metrics = update.get("timings", {})
+            section_metrics.update(metrics)
+            timings = state.setdefault("timings", {})
+            for key, value in metrics.items():
+                if key in ("first_token_seconds", "first_text_seconds"):
+                    timings.setdefault(key, value)
+                else:
+                    timings[key] = value
+            if metrics.get("first_text_seconds") is not None:
+                state["timings"].setdefault("request_first_text_seconds", round(perf_counter()-started, 4))
+            state["memory_rss_mib"] = round(psutil.Process().memory_info().rss / 2**20, 2)
 
     def publish():
         with lock:
             try:
-                latest = lesson_snapshot(doc, module_id, level)[2]
+                latest = lesson_snapshot(doc, module_id, level, module.get("expanded", False))[2]
             except HTTPException:
                 return False
             if latest != version:
@@ -329,7 +469,7 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
     try:
         if plan is None:
             with lock:
-                path, _, latest, _ = lesson_snapshot(doc, module_id, level)
+                path, _, latest, _ = lesson_snapshot(doc, module_id, level, module.get("expanded", False))
                 if latest != version:
                     return
                 chunks = [c for c in load_chunks(path) if c["module_id"] == module_id]
@@ -338,6 +478,7 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
                 return search(doc, Query(question=question, mode="hybrid", k=10, module_id=module_id))["hybrid"]
 
             plan = learning.plan(module, chunks, level, retrieve)
+            plan = [dict(part, expanded=module.get("expanded", False)) for part in plan]
             if not plan:
                 raise gen.GenerationError("No PDF passages are available for this module.", 422)
             # Reuse cached sections only when they still match the prefix of this plan.
@@ -349,61 +490,105 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
                 matched.append(saved)
             state.update(parts=matched, total=len(plan))
         index = len(state["parts"])
-        if index < len(plan):
-            state.update(status="generating")
+        if index < len(plan) and job == app.state.lessons.focus:
+            state.update(status="queued")
             with inference:
+                state.update(status="generating")
+                state.setdefault("timings", {}).setdefault("queue_seconds", round(perf_counter()-started,4))
                 if not publish():
                     return
-                generated = learning.render_part(plan[index], level)
+                generated = learning.render_part(plan[index], level, on_progress=progress)
+            generated["timings"] = section_metrics
             state["parts"].append(generated)
+            state.setdefault("timings", {})["generation_seconds"] = round(sum(
+                p.get("timings", {}).get("generation_seconds", 0) for p in state["parts"]),4)
+            state.pop("draft", None)
         done = len(state["parts"]) == len(plan)
-        state.update(status="ready" if done else "queued", elapsed_seconds=round(perf_counter() - started, 2))
-        if publish() and not done:
-            # Each continuation joins the back of the queue. Other requested levels can start
-            # after the current bounded section instead of waiting for the entire module.
-            app.state.lessons.submit(create_lesson, doc, module_id, level, version, file, module,
-                                     state, plan, started)
-            continuation = True
+        with lock:
+            paused = not done and (job in lesson_prefetch or job != app.state.lessons.focus)
+            state.update(status="ready" if done else "paused" if paused else "queued",
+                         elapsed_seconds=round(perf_counter() - started, 2))
+            if done:
+                logging.info("PDF lesson completed module=%r level=%s elapsed=%s timings=%s rss_mib=%s",
+                             module["title"], level, state["elapsed_seconds"], state.get("timings"), state.get("memory_rss_mib"))
+            if publish() and not done and not paused:
+                app.state.lessons.submit_key(job, 1, create_lesson, doc, module_id, level, version, file, module,
+                                             state, plan, started)
+                continuation = True
+            if paused:
+                lesson_jobs.discard(job)
+                lesson_prefetch.discard(job)
+                lesson_live.pop(job, None)
     except Exception as exc:
         if not isinstance(exc, gen.GenerationError):
             logging.exception("Lesson generation failed")
         state.update(status="failed", error=str(exc) if isinstance(exc, gen.GenerationError)
                      else "Could not generate this lesson. Try again.",
                      elapsed_seconds=round(perf_counter() - started, 2))
+        state.pop("draft", None)
         publish()
     finally:
-        if not continuation:
+        if not continuation and not paused:
             with lock:
                 lesson_jobs.discard(job)
+                lesson_prefetch.discard(job)
+                lesson_live.pop(job, None)
 
 
 @app.get("/api/documents/{doc}/modules/{module_id}/lessons/{level}")
-def get_lesson(doc: UUID, module_id: str, level: LearningLevel):
+def get_lesson(doc: UUID, module_id: str, level: LearningLevel, expanded: bool = False):
+    started = perf_counter()
     with lock:
-        _, module, version, file = lesson_snapshot(doc, module_id, level)
+        _, module, version, file = lesson_snapshot(doc, module_id, level, expanded)
         state = lesson_state(module, level, version, file)
         if state["status"] in ("queued", "generating") and (file, version) not in lesson_jobs:
             state.update(status="failed", error="Generation was interrupted. Resume to continue.")
-        return state
+        return dict(state, cached=state["status"] == "ready", cache_hit_seconds=round(perf_counter()-started,6))
+
+
+@app.get("/api/documents/{doc}/modules/{module_id}/lessons/{level}/stream")
+def stream_lesson(doc: UUID, module_id: str, level: LearningLevel, expanded: bool = False):
+    get_lesson(doc, module_id, level, expanded)  # Validate before opening a successful stream.
+    return state_stream(lambda: get_lesson(doc, module_id, level, expanded))
 
 
 @app.post("/api/documents/{doc}/modules/{module_id}/lessons/{level}", status_code=202)
-def start_lesson(doc: UUID, module_id: str, level: LearningLevel):
+def start_lesson(doc: UUID, module_id: str, level: LearningLevel, prefetch: bool = False, expanded: bool = False):
     with lock:
-        _, module, version, file = lesson_snapshot(doc, module_id, level)
+        _, module, version, file = lesson_snapshot(doc, module_id, level, expanded)
         state = lesson_state(module, level, version, file)
+        if not expanded and state["status"] == "idle":
+            _, full_module, full_version, full_file = lesson_snapshot(doc, module_id, level, True)
+            full = lesson_state(full_module, level, full_version, full_file)
+            if full["status"] == "ready":
+                file.parent.mkdir(exist_ok=True)
+                state = dict(full, version=version, expanded=False)
+                save(file, state)
         job = (file, version)
-        if state["status"] == "ready" or job in lesson_jobs:
+        if not prefetch:
+            lesson_prefetch.discard(job)
+            app.state.lessons.prioritize(job)
+        if state["status"] == "ready" or job in lesson_jobs or (prefetch and state["parts"]):
+            return state
+        # Retain compatibility with old clients without speculative generation.
+        if prefetch:
             return state
         file.parent.mkdir(exist_ok=True)
         state.update(status="queued", error=None)
         save(file, state)
         lesson_jobs.add(job)
+        lesson_live[job] = state
+        if prefetch:
+            lesson_prefetch.add(job)
         try:
-            app.state.lessons.submit(create_lesson, doc, module_id, level, version, file, module, state)
-        except RuntimeError:
+            app.state.lessons.submit_key(job, 2 if prefetch else 1, create_lesson, doc, module_id, level, version, file, module, state, None, perf_counter())
+        except RuntimeError as exc:
             lesson_jobs.discard(job)
-            raise HTTPException(503, "Lesson worker is unavailable.")
+            lesson_prefetch.discard(job)
+            lesson_live.pop(job, None)
+            state.update(status="failed", error=str(exc))
+            save(file, state)
+            raise HTTPException(503, str(exc))
         # Return a snapshot because the worker mutates its state after the lock is released.
         return {**state, "parts": list(state["parts"])}
 

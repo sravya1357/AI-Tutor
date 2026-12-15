@@ -100,7 +100,9 @@ try {
   assert.equal(JSON.parse(await readFile(file, "utf8")).modules.length, 2);
   const sidebar = page.locator("nav");
   await sidebar.getByRole("button", { name: "demo.pdf", exact: true }).click();
-  await sidebar.getByRole("button", { name: "Chapter 1", exact: true }).click();
+  assert.equal(await sidebar.getByRole("button", { name: /Chapter 1/ }).count(), 0);
+  await page.getByRole("region", { name: "Modules in demo.pdf" })
+    .getByRole("button", { name: /Chapter 1/ }).click();
   await page.getByRole("region", { name: "PDF excerpt", exact: true }).waitFor();
   await page.getByRole("link", { name: "Open PDF page 1", exact: true }).waitFor();
   for (const level of ["Easy", "Intermediate", "Expert"]) {
@@ -134,27 +136,9 @@ try {
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await page.getByText("Study", { exact: true }).waitFor();
   await page.getByText("Study atoms.").waitFor();
-  await page.locator("summary").first().click();
+  await page.getByText("Supporting text from the PDF").click();
   await page.locator("details p").first().waitFor();
-  await page.locator("details img").first().waitFor();
-  await page.waitForFunction(() => {
-    const image = document.querySelector("details img");
-    return image && image.complete && image.naturalWidth > 0;
-  });
-  const tutorPages = page.getByRole("link", { name: "Open original PDF page" });
-  const firstPage = await tutorPages.first().getAttribute("href");
-  await tutorPages.first().click();
-  await page.getByRole("dialog").waitFor();
-  await page.keyboard.press("Escape");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
-  await page.locator("details").nth(1).locator("summary").click();
-  const secondPage = await tutorPages.nth(1).getAttribute("href");
-  assert.notEqual(secondPage, firstPage);
-  await tutorPages.nth(1).click();
-  const secondViewer = page.getByRole("dialog");
-  await secondViewer.getByRole("img").waitFor();
-  assert.equal(await secondViewer.getByRole("img").getAttribute("src"), secondPage);
-  await page.getByRole("button", { name: "Close PDF page" }).click();
+  assert.equal(await page.locator("article img, article a[href*='/pages/']").count(), 0);
   assert.equal(pdfPopups.length, 0);
   assert.equal(page.context().pages().length, existingPages);
   await page.getByPlaceholder(/Ask about/).fill("Give me more new examples");

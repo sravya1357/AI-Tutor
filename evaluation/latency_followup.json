@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-15",
+  "model": "qwen3:1.7b",
+  "cpu": "Intel i3-1115G4",
+  "threads": 2,
+  "pdf": [
+    {
+      "level": "easy",
+      "full": {
+        "feature": "pdf",
+        "level": "easy",
+        "expanded": true,
+        "total_seconds": 19.706,
+        "first_text_seconds": 9.444,
+        "valid": true,
+        "timings": {
+          "first_token_seconds": 8.784711218999291,
+          "first_text_seconds": 9.44164227500005,
+          "generation_seconds": 19.7045,
+          "continuations": 0,
+          "output_tokens": 160,
+          "prompt_tokens": 324,
+          "load_seconds": 0.0014,
+          "prompt_eval_seconds": 2.6098,
+          "eval_seconds": 10.9187
+        },
+        "tpot_ms": 68.242
+      },
+      "concise": {
+        "feature": "pdf",
+        "level": "easy",
+        "expanded": false,
+        "total_seconds": 7.066,
+        "first_text_seconds": 2.983,
+        "valid": true,
+        "timings": {
+          "first_token_seconds": 2.319817530000364,
+          "first_text_seconds": 2.9821845030000986,
+          "generation_seconds": 7.0653,
+          "continuations": 0,
+          "output_tokens": 69,
+          "prompt_tokens": 300,
+          "load_seconds": 0.001,
+          "prompt_eval_seconds": 2.265,
+          "eval_seconds": 4.7448
+        },
+        "tpot_ms": 68.765
+      }
+    },
+    {
+      "level": "intermediate",
+      "full": {
+        "feature": "pdf",
+        "level": "intermediate",
+        "expanded": true,
+        "total_seconds": 25.04,
+        "first_text_seconds": 3.438,
+        "valid": true,
+        "timings": {
+          "first_token_seconds": 2.7595321299995703,
+          "first_text_seconds": 3.4370483809998404,
+          "generation_seconds": 25.0388,
+          "continuations": 0,
+          "output_tokens": 302,
+          "prompt_tokens": 335,
+          "load_seconds": 0.0007,
+          "prompt_eval_seconds": 2.7066,
+          "eval_seconds": 22.281
+        },
+        "tpot_ms": 73.778
+      },
+      "concise": {
+        "feature": "pdf",
+        "level": "intermediate",
+        "expanded": false,
+        "total_seconds": 6.451,
+        "first_text_seconds": 0.743,
+        "valid": true,
+        "timings": {
+          "first_token_seconds": 0.23281000899987703,
+          "first_text_seconds": 0.7410386470000958,
+          "generation_seconds": 6.4486,
+          "continuations": 0,
+          "output_tokens": 91,
+          "prompt_tokens": 325,
+          "load_seconds": 0.0135,
+          "prompt_eval_seconds": 0.088,
+          "eval_seconds": 6.2149
+        },
+        "tpot_ms": 68.296
+      }
+    },
+    {
+      "level": "expert",
+      "full": {
+        "feature": "pdf",
+        "level": "expert",
+        "expanded": true,
+        "total_seconds": 21.359,
+        "first_text_seconds": 3.475,
+        "valid": true,
+        "timings": {
+          "first_token_seconds": 2.9103057169995736,
+          "first_text_seconds": 3.474423397999999,
+          "generation_seconds": 21.3575,
+          "continuations": 0,
+          "output_tokens": 257,
+          "prompt_tokens": 355,
+          "load_seconds": 0.001,
+          "prompt_eval_seconds": 2.8516,
+          "eval_seconds": 18.4461
+        },
+        "tpot_ms": 71.775
+      },
+      "concise": {
+        "feature": "pdf",
+        "level": "expert",
+        "expanded": false,
+        "total_seconds": 7.634,
+        "first_text_seconds": 0.692,
+        "valid": true,
+        "timings": {
+          "first_token_seconds": 0.12703421500009426,
+          "first_text_seconds": 0.6912024449993623,
+          "generation_seconds": 7.6332,
+          "continuations": 0,
+          "output_tokens": 108,
+          "prompt_tokens": 348,
+          "load_seconds": 0.0008,
+          "prompt_eval_seconds": 0.0803,
+          "eval_seconds": 7.5058
+        },
+        "tpot_ms": 69.498
+      }
+    }
+  ],
+  "web_easy": {
+    "full": {
+      "feature": "web",
+      "level": "easy",
+      "expanded": true,
+      "total_seconds": 24.565,
+      "first_text_seconds": 1.511,
+      "valid": true,
+      "timings": {
+        "first_token_seconds": 0.9785048129997449,
+        "first_text_seconds": 1.5075168659986957,
+        "generation_seconds": 19.9144,
+        "continuations": 0,
+        "output_tokens": 240,
+        "prompt_tokens": 322,
+        "load_seconds": 0.0018,
+        "prompt_eval_seconds": 0.9161,
+        "eval_seconds": 18.5258
+      },
+      "tpot_ms": 77.191
+    },
+    "concise": {
+      "feature": "web",
+      "level": "easy",
+      "expanded": false,
+      "total_seconds": 7.954,
+      "first_text_seconds": 0.699,
+      "valid": true,
+      "timings": {
+        "first_token_seconds": 0.15665484800047125,
+        "first_text_seconds": 0.6944379220003611,
+        "generation_seconds": 7.5938,
+        "continuations": 0,
+        "output_tokens": 107,
+        "prompt_tokens": 359,
+        "load_seconds": 0.0076,
+        "prompt_eval_seconds": 0.0705,
+        "eval_seconds": 7.4374
+      },
+      "tpot_ms": 69.508
+    }
+  },
+  "thread_comparison": {
+    "same_output": true,
+    "runs": [
+      {
+        "threads": 2,
+        "total_seconds": 5.936,
+        "tokens": 59,
+        "eval_seconds": 3.797236,
+        "prompt_seconds": 2.062539,
+        "tpot_ms": 64.36
+      },
+      {
+        "threads": 4,
+        "total_seconds": 9.842,
+        "tokens": 67,
+        "eval_seconds": 4.778205,
+        "prompt_seconds": 2.095379,
+        "tpot_ms": 71.316
+      },
+      {
+        "threads": 1,
+        "total_seconds": 12.551,
+        "tokens": 67,
+        "eval_seconds": 6.106667,
+        "prompt_seconds": 4.011205,
+        "tpot_ms": 91.144
+      },
+      {
+        "threads": 4,
+        "total_seconds": 8.925,
+        "tokens": 67,
+        "eval_seconds": 4.703417,
+        "prompt_seconds": 2.039027,
+        "tpot_ms": 70.2
+      },
+      {
+        "threads": 2,
+        "total_seconds": 8.772,
+        "tokens": 67,
+        "eval_seconds": 4.491559,
+        "prompt_seconds": 2.101824999,
+        "tpot_ms": 67.038
+      },
+      {
+        "threads": 1,
+        "total_seconds": 12.442,
+        "tokens": 67,
+        "eval_seconds": 6.028868,
+        "prompt_seconds": 3.991943,
+        "tpot_ms": 89.983
+      }
+    ],
+    "note": "Answer text and input were identical. JSON whitespace varied (59 vs 67 output tokens), so compare normalized TPOT, not raw totals. Two observations per thread count; changing thread settings can reload the runner.",
+    "median_tpot_ms": {
+      "1": 90.564,
+      "2": 65.699,
+      "4": 70.758
+    }
+  },
+  "methodology": "Same fixed PDF passage, same Qwen3 model, 2 threads, streaming, output ceilings 350/650/1000. Full prompts unchanged. Concise replies target fewer words; optional full detail remains separately cached. Timings are single local samples; later verification had warm prompt caches. PDF source-bound restoration performs no model call and is included in final Intermediate/Expert measurements. Web uses saved real Tavily evidence with the same short PDF context for both compared Easy runs; no new search calls.",
+  "limitations": [
+    "Total latency includes varying prompt-cache, embedding startup and local scheduler effects. First full Easy run had additional unexplained pre-token wait; token decoding duration is also reported to distinguish this.",
+    "TPOT did not materially improve. The speedup comes from fewer generated tokens and cache reuse, not faster per-token inference.",
+    "The longer-context Easy web tests rejected two weakly supported drafts; those were not cached. Final concise Easy passed after reusing the existing evidence-verified clarification. Relevance thresholds were not lowered.",
+    "Intermediate/Expert web variants passed earlier checks; they were not rebenchmarked after the final per-field word-target change. No final numeric speedup is claimed for those variants.",
+    "No browser paint or network-wide latency claim; measurements use local model calls. Existing cache-hit measurements remain in latency_latest.json."
+  ]
+}

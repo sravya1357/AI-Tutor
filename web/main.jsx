@@ -9,7 +9,6 @@ import {
   FileText,
   Layers,
   Bookmark,
-  Boxes,
   Upload,
   Trash2,
   ArrowUpRight,
@@ -18,15 +17,16 @@ import {
   BookOpen,
   ChevronRight,
   ChevronDown,
+  History,
 } from "lucide-react";
 import "./style.css";
 import Evaluation from "./Evaluation";
-import ModuleLesson, { KnowledgeTree } from "./Learning";
-import { PDFPageLink, PDFPageViewer, pdfPageUrl } from "./PDFPageViewer";
+import ModuleLesson, { KnowledgeTree, ModuleList } from "./Learning";
+import { PDFPageViewer } from "./PDFPageViewer";
 
 const base = "/api/documents";
-const tabs = ["Dashboard", "Knowledge", "AI Tutor", "Retrieval Explorer", "Evaluation"];
-const metrics = [FileText, Layers, Bookmark, Boxes];
+const tabs = ["Dashboard", "Knowledge", "AI Tutor", "Retrieval Explorer", "Evaluation", "History"];
+const metrics = [FileText, Layers, Bookmark];
 async function api(path = "", body, method = body ? "POST" : "GET") {
   const form = body instanceof FormData;
   const response = await fetch(base + path, {
@@ -83,22 +83,23 @@ async function streamTutor(id, body, onEvent, signal) {
 
 function App() {
   const [docs, setDocs] = useState(null),
+    [history, setHistory] = useState([]),
     [tab, go] = useState(0),
     [id, select] = useState("");
   const [error, fail] = useState(""),
     [offline, setOffline] = useState(""),
     [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
-  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [moduleId, setModuleId] = useState("");
   const input = useRef(),
     version = useRef(0);
   async function refresh() {
     const seq = ++version.current;
     try {
-      const rows = await api();
+      const [rows, archived] = await Promise.all([api(), api("/history")]);
       if (seq === version.current) {
         setDocs(rows);
+        setHistory(archived);
         setOffline("");
       }
     } catch (e) {
@@ -139,7 +140,6 @@ function App() {
   function openKnowledge(docId, nextModule = "") {
     select(docId);
     setModuleId(nextModule);
-    setKnowledgeOpen(true);
     go(1);
   }
   const add = (
@@ -162,15 +162,18 @@ function App() {
           <button className={tab === 0 ? "active" : ""} onClick={() => go(0)}>
             <LayoutDashboard size={19} /> Dashboard
           </button>
-          <button className={tab === 1 ? "active" : ""} aria-expanded={knowledgeOpen}
-            onClick={() => { setKnowledgeOpen(!knowledgeOpen); go(1); }}>
+          <button className={tab === 1 ? "active" : ""} onClick={() => go(1)}>
             <LibraryBig size={19} /> Knowledge
-            {knowledgeOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
           </button>
-          <div hidden={!knowledgeOpen}>
-            <KnowledgeTree documents={list} activeDoc={tab === 1 ? current?.id : undefined}
-              activeModule={moduleId} openDocument={openKnowledge} openModule={openKnowledge} api={api} />
-          </div>
+          <KnowledgeTree documents={list} activeDoc={tab === 1 ? current?.id : undefined}
+            openDocument={openKnowledge} />
+          <button className={tab === 5 ? "history-nav active" : "history-nav"} onClick={() => go(5)}>
+            <History size={19} /> History
+          </button>
+          {history.map((doc) => <a key={doc.id} className="history-pdf" title={doc.name}
+            href={base + "/history/" + doc.id + "/pdf"} target="_blank" rel="noopener noreferrer">
+            <FileText size={14} /><span>{doc.name}</span>
+          </a>)}
           <button className={tab === 2 ? "active" : ""} onClick={() => go(2)}>
             <MessagesSquare size={19} /> AI Tutor
           </button>
@@ -199,14 +202,40 @@ function App() {
         {notice && <p role="status">{notice}</p>}
         {!docs && !offline ? (
           <p>Loading library…</p>
+        ) : tab === 5 ? (
+          <>
+            <h2 className="mt-9 mb-4">Archived PDFs</h2>
+            {!history.length ? (
+              <article className="empty">
+                <History />
+                PDFs you delete from the library will appear here.
+              </article>
+            ) : history.map((doc) => (
+              <article key={doc.id} className="row history-row">
+                <FileText className="text-teal-700 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <b>{doc.name}</b>
+                  <small>
+                    {doc.pages} pages · Archived {new Date(doc.deleted_at * 1000).toLocaleDateString()}
+                  </small>
+                </div>
+                <button
+                  className="link"
+                  onClick={() => window.open(base + "/history/" + doc.id + "/pdf", "_blank", "noopener,noreferrer")}
+                >
+                  Open PDF <ArrowUpRight size={16} />
+                </button>
+              </article>
+            ))}
+          </>
         ) : tab === 0 ? (
           <>
             {list.some((d) => d.chunks) && <div className="flex flex-wrap gap-4 my-3" aria-label="Document tools">
               <button className="link" onClick={() => go(3)}><ScanSearch size={17} /> Retrieval Explorer</button>
               <button className="link" onClick={() => go(4)}>Evaluation</button>
             </div>}
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 my-7">
-              {["Documents", "Modules", "Topics", "Chunks"].map((label, i) => {
+            <div className="grid grid-cols-2 xl:grid-cols-3 gap-4 my-7">
+              {["Documents", "Modules", "Topics"].map((label, i) => {
                 const Icon = metrics[i];
                 return (
                   <article className={"metric tone" + i} key={label}>
@@ -301,7 +330,7 @@ function App() {
                   aria-label={"Delete " + d.name}
                   disabled={pending || d.status === "processing"}
                   onClick={() =>
-                    confirm("Delete " + d.name + " and all its local data?") &&
+                    confirm("Delete " + d.name + " from the library?\nA copy will remain available in History.") &&
                     run("/" + d.id, undefined, "DELETE")
                   }
                 >
@@ -314,7 +343,7 @@ function App() {
           <article className="empty">Upload a document first.</article>
         ) : (
           <>
-            <select
+            {tab !== 1 && <select
               aria-label="Document"
               value={current.id}
               onChange={(e) => { select(e.target.value); setModuleId(""); }}
@@ -324,7 +353,7 @@ function App() {
                   {d.name}
                 </option>
               ))}
-            </select>
+            </select>}
             {current.error && <p role="alert">{current.error}</p>}
             {!current.chunks || (tab === 1 && !current.modules) ? (
               <article>
@@ -337,7 +366,8 @@ function App() {
             ) : tab === 1 ? (
               moduleId ? <ModuleLesson key={current.id + ":" + moduleId} id={current.id}
                 moduleId={moduleId} api={api} sourceNotes={() => setModuleId("")} /> :
-                <Knowledge key={current.id} id={current.id} />
+                <ModuleList key={current.id} id={current.id} name={current.name}
+                  api={api} openModule={(next) => setModuleId(next)} />
             ) : (
               <Questions
                 key={current.id + tab}
@@ -455,29 +485,20 @@ function Knowledge({ id }) {
   );
 }
 
-function PDFSource({ id, source, initiallyOpen }) {
-  const [expanded, expand] = useState(Boolean(initiallyOpen));
-  const [imageError, failImage] = useState(false);
-  const titleOnly = source.text.trim() === source.heading?.trim();
-  const pageUrl = pdfPageUrl(id, source.page);
-  return (
-    <details open={expanded} onToggle={(e) => expand(e.currentTarget.open)}>
-      <summary className="cursor-pointer">{source.heading || "PDF passage"}</summary>
-      {expanded && (
-        <div>
-          {!titleOnly && <p className="whitespace-pre-wrap">{source.text}</p>}
-          <p>{titleOnly ? "This section contains a diagram. The original PDF page is shown below." : "Original PDF page"}</p>
-          {imageError ? (
-            <p role="alert">Could not load the page. <PDFPageLink id={id} page={source.page}
-              pageTitle={source.heading}>Open the original page</PDFPageLink></p>
-          ) : (
-            <PDFPageLink id={id} page={source.page} pageTitle={source.heading} aria-label="Open original PDF page">
-              <img src={pageUrl} alt={"Original PDF page for " + (source.heading || "this passage")}
-                className="w-full rounded border" onError={() => failImage(true)} />
-            </PDFPageLink>
-          )}
-        </div>
-      )}
+function TutorPassages({ sources, fallback }) {
+  const passages = sources.filter((source) =>
+    source.text.trim() && source.text.trim() !== source.heading?.trim()
+  );
+  if (!passages.length) {
+    return fallback ? <p>I couldn't extract enough text to answer this question.</p> : null;
+  }
+  const excerpts = passages.map((source) => (
+    <p key={source.id} className="whitespace-pre-wrap">{source.text}</p>
+  ));
+  return fallback ? excerpts : (
+    <details>
+      <summary className="cursor-pointer">Supporting text from the PDF</summary>
+      {excerpts}
     </details>
   );
 }
@@ -535,7 +556,7 @@ function Questions({ id, chat }) {
     } catch (e) {
       if (e.name !== "AbortError") {
         fail(e.message);
-        if (chat) update({ answer: "Could not finish the answer. You can inspect the PDF passages below.", fallback: true });
+        if (chat) update({ answer: "I couldn’t finish the answer.", fallback: true });
       }
     } finally {
       wait(false);
@@ -581,9 +602,9 @@ function Questions({ id, chat }) {
               <article key={rows.length - i}>
                 <b>{r.q}</b>
                 <p className="whitespace-pre-wrap">{r.answer}</p>
-                {r.sources.map((c) => (
-                  <PDFSource key={c.id} id={id} source={c} initiallyOpen={r.fallback} />
-                ))}
+                {(r.type === "done" || r.fallback) && (
+                  <TutorPassages sources={r.sources} fallback={r.fallback} />
+                )}
               </article>
             ))
         : rows.length > 0 && (

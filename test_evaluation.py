@@ -143,6 +143,27 @@ def test_overlap_and_embedding_cache_are_bounded():
     assert all(p.strip() for p in parts)
     vectors = model.embed_documents([parts[0],parts[0]])
     assert vectors[0] == vectors[1]
+@pytest.mark.parametrize("level", ["easy", "intermediate"])
+def test_lesson_planning_uses_assigned_sources_without_search(level):
+    chunks = [
+        dict(id="title", heading="Sorting", text="Sorting", page=1),
+        dict(id="prose", heading="Introduction", text="Sorting arranges a sequence of values.", page=2),
+        dict(id="method", heading="Algorithm", text="Algorithm steps: compare a[i] > a[j], then swap.", page=3),
+    ]
+    module = {"topics": [{"title": "Sorting", "source_chunk_ids": [c["id"] for c in chunks]}]}
+
+    def search_should_not_run(_question):
+        pytest.fail("Assigned topic sources should not require another search.")
+
+    parts = learning.plan(module, chunks, level, search_should_not_run)
+    assert parts
+    selected = [c for part in parts for c in part["chunks"]]
+    assert selected[0]["id"] != "title"
+    assert {c["id"] for c in selected} <= {c["id"] for c in chunks}
+    if level == "intermediate":
+        assert selected[0]["id"] == "method"
+
+
 def test_expert_plan_covers_all_sections_with_bounded_batches(monkeypatch):
     monkeypatch.setenv("OLLAMA_NUM_CTX", "2048")
     chunks = [dict(id=f"c{i}", section=i // 3, heading=f"Section {i // 3}",

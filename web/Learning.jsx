@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, FileText } from "lucide-react";
+import { streamLessonState } from "./lessonStream";
+import { ChevronRight, FileText } from "lucide-react";
+import WebSupplement from "./WebSupplement";
 import { PDFPageLink, pdfPageUrl } from "./PDFPageViewer";
 
 const levels = [
@@ -62,87 +64,94 @@ function SourceDiagram({ id, level, sources }) {
   );
 }
 
-export function KnowledgeTree({ documents, activeDoc, activeModule, openDocument, openModule, api }) {
-  const [expanded, setExpanded] = useState({});
-  const [modules, setModules] = useState({});
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState({});
-
-  async function load(doc) {
-    setLoading((old) => ({ ...old, [doc.id]: true }));
-    setErrors((old) => ({ ...old, [doc.id]: "" }));
-    try {
-      const rows = await api("/" + doc.id + "/modules");
-      setModules((old) => ({ ...old, [doc.id]: rows }));
-    } catch (e) {
-      setErrors((old) => ({ ...old, [doc.id]: e.message }));
-    } finally {
-      setLoading((old) => ({ ...old, [doc.id]: false }));
-    }
-  }
-
-  function toggle(doc) {
-    const open = !expanded[doc.id];
-    setExpanded((old) => ({ ...old, [doc.id]: open }));
-    if (open) {
-      openDocument(doc.id);
-    }
-  }
-
-  useEffect(() => {
-    for (const doc of documents) {
-      if (expanded[doc.id] && doc.modules && modules[doc.id] === undefined &&
-          !errors[doc.id] && !loading[doc.id]) load(doc);
-    }
-  }, [documents, expanded, modules, errors, loading]);
-
+export function KnowledgeTree({ documents, activeDoc, openDocument }) {
   return (
     <ul className="knowledge-tree" aria-label="Knowledge documents">
       {!documents.length && <li>No PDFs uploaded</li>}
-      {documents.map((doc) => {
-        const open = Boolean(expanded[doc.id]);
-        return (
-          <li key={doc.id}>
-            <button type="button" aria-expanded={open} onClick={() => toggle(doc)}>
-              {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              <FileText size={14} /> <span>{doc.name}</span>
-            </button>
-            {open && <ul aria-label={"Modules in " + doc.name}>
-              {loading[doc.id] && <li role="status">Loading modules…</li>}
-              {errors[doc.id] && <li><button onClick={() => load(doc)}>Retry loading modules</button></li>}
-              {!loading[doc.id] && !errors[doc.id] && !modules[doc.id]?.length && (
-                <li>{doc.status === "processing" ? "Preparing modules…" : "No modules available"}</li>
-              )}
-              {modules[doc.id]?.map((module) => (
-                <li key={module.id}>
-                  <button type="button"
-                    aria-current={doc.id === activeDoc && module.id === activeModule ? "page" : undefined}
-                    onClick={() => openModule(doc.id, module.id)}>
-                    <span>{module.title}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>}
-          </li>
-        );
-      })}
+      {documents.map((doc) => (
+        <li key={doc.id}>
+          <button type="button" aria-current={doc.id === activeDoc ? "page" : undefined}
+            onClick={() => openDocument(doc.id)}>
+            <FileText size={14} /> <span>{doc.name}</span>
+          </button>
+        </li>
+      ))}
     </ul>
   );
 }
 
-export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
-  const [level, setLevel] = useState("easy");
-  const [lessons, setLessons] = useState({});
-  const [preview, setPreview] = useState(null);
+export function ModuleList({ id, name, openModule, api }) {
+  const [modules, setModules] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let ignore = false;
+    setError("");
+    api("/" + id + "/modules").then((rows) => {
+      if (!ignore) setModules(rows);
+    }).catch((e) => { if (!ignore) setError(e.message); });
+    return () => { ignore = true; };
+  }, [id, api, retry]);
+  return (
+    <section className="module-library" aria-label={"Modules in " + name}>
+      <div className="module-library-heading">
+        <div>
+          <small>YOUR LEARNING MATERIAL</small>
+          <h2>{name}</h2>
+        </div>
+        {modules && <span className="badge">{modules.length} modules</span>}
+      </div>
+      <p>Choose a module, then learn at your own pace.</p>
+      {error ? <p role="alert">{error} <button onClick={() => setRetry((n) => n + 1)}>Retry loading modules</button></p> :
+        !modules ? <p role="status">Loading modules…</p> :
+        !modules.length ? <p>No modules available.</p> : (
+          <div className="module-grid">
+            {modules.map((module, index) => (
+              <button className="module-card" type="button" key={module.id}
+                onClick={() => openModule(module.id)}>
+                <span className="module-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <span className="module-card-copy">
+                  <strong>{module.title}</strong>
+                  <span>{module.topic_count} {module.topic_count === 1 ? "topic" : "topics"} · Easy / Intermediate / Expert</span>
+                </span>
+                <ChevronRight className="module-arrow" size={17} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
+    </section>
+  );
+}
+
+// Keep recently viewed lessons available immediately when returning to a module.
+const lessonCache = new Map();
+const previewCache = new Map();
+function cacheLesson(path, result) {
+  lessonCache.delete(path);
+  lessonCache.set(path, result);
+  if (lessonCache.size > 60) lessonCache.delete(lessonCache.keys().next().value);
+}
+
+export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
+  const [level, setLevel] = useState("easy");
+  const [expanded, setExpanded] = useState({});
   const modulePath = "/" + id + "/modules/" + encodeURIComponent(moduleId);
-  const path = modulePath + "/lessons/" + level;
-  const selected = lessons[level];
+  const [lessons, setLessons] = useState(() => Object.fromEntries(
+    levels.map(([key]) => [key, lessonCache.get(modulePath + "/lessons/" + key)])
+  ));
+  const [preview, setPreview] = useState(() => previewCache.get(modulePath));
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const variant = level + (expanded[level] ? "-expanded" : "");
+  const path = modulePath + "/lessons/" + level + (expanded[level] ? "?expanded=true" : "");
+  const selected = lessons[variant];
+  const content = selected?.parts?.length ? selected : lessons[level];
 
   useEffect(() => {
     let ignore = false;
     api(modulePath + "/preview").then((result) => {
+      previewCache.set(modulePath, result);
+      if (previewCache.size > 20) previewCache.delete(previewCache.keys().next().value);
       if (!ignore) setPreview(result);
     }).catch(() => {
       // Lesson requests still report their own errors and can display saved content.
@@ -152,25 +161,26 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
 
   useEffect(() => {
     let ignore = false;
-    let timer;
-    async function load(start) {
+    const controller = new AbortController();
+    function receive(result) {
+      cacheLesson(path, result);
+      if (!ignore) setLessons((previous) => ({ ...previous, [variant]: result }));
+    }
+    async function load() {
       try {
-        const result = await api(path, undefined, start ? "POST" : "GET");
+        const result = await api(path, undefined, "POST");
         if (ignore) return;
-        setLessons((previous) => ({ ...previous, [level]: result }));
-        if (!start && result.status === "idle") {
-          // A quick tab switch can cancel the timer before it queues an unused lesson.
-          timer = setTimeout(() => load(true), 200);
-        } else if (["queued", "generating"].includes(result.status)) {
-          timer = setTimeout(() => load(false), 1000);
+        receive(result);
+        if (["queued", "generating"].includes(result.status)) {
+          await streamLessonState(path, receive, controller.signal);
         }
       } catch (e) {
         if (!ignore) setError(e.message);
       }
     }
     setError("");
-    load(retry > 0);
-    return () => { ignore = true; clearTimeout(timer); };
+    load();
+    return () => { ignore = true; controller.abort(); };
   }, [path, retry, api]);
 
   function select(next) {
@@ -197,7 +207,13 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
     <section className="learning-panel">
       <div className="flex flex-wrap justify-between items-center gap-3 mb-3">
         <h2>{title}</h2>
-        <button className="link" onClick={sourceNotes}>All source notes</button>
+        <div className="flex gap-3">
+          {(selected?.status === "ready" || expanded[level]) && <button className="link"
+            onClick={() => setExpanded((previous) => ({ ...previous, [level]: !previous[level] }))}>
+            {expanded[level] ? "Concise explanation" : "More detail"}
+          </button>}
+          <button className="link" onClick={sourceNotes}>All modules</button>
+        </div>
       </div>
       <div className="learning-tabs" role="tablist" aria-label="Learning level">
         {levels.map(([key, name], index) => (
@@ -222,12 +238,21 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
             selected.status === "generating" ? (
               <p role="status">Completed {selected.parts.length} of {selected.total} sections. You can switch levels while Qwen works.</p>
             ) : null}
-        {(selected?.topics || preview?.topics || []).map((topic, index) => {
-          const parts = selected?.parts.filter((part) => part.topic_index === index) || [];
+        {(selected?.topics || content?.topics || preview?.topics || []).map((topic, index) => {
+          const generatedParts = selected?.parts.filter((part) => part.topic_index === index) || [];
+          const parts = generatedParts.length ? generatedParts
+            : expanded[level] ? lessons[level]?.parts.filter((part) => part.topic_index === index) || [] : [];
           const excerpt = preview?.previews[index];
           return (
             <article key={index}>
               <h3>{topic}</h3>
+              {selected?.draft?.topic_index === index && selected.status === "generating" && (
+                <div className="lesson-section" aria-live="polite">
+                  <small>Generating · Draft pending source validation</small>
+                  <LessonText value={selected.draft.explanation || ""} />
+                  <LessonText value={selected.draft.key_idea || selected.draft.worked_detail || selected.draft.technical_analysis || ""} />
+                </div>
+              )}
               {!parts.length && (excerpt ? <SourcePreview id={id} level={level} preview={excerpt} /> :
                 <p>{selected?.status === "ready" ? "No explanation was generated for this topic." : "Preparing this section…"}</p>)}
               {parts.map((part, partIndex) => (
@@ -270,6 +295,7 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
             </article>
           );
         })}
+        <WebSupplement key={modulePath + level} modulePath={modulePath} level={level} api={api} />
       </div>
     </section>
   );

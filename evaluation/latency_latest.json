@@ -1,0 +1,240 @@
+{
+  "measured_date": "2026-12-15",
+  "hardware": {
+    "cpu": "11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz",
+    "ram_gib": 7.41,
+    "model": "qwen3:1.7b"
+  },
+  "methodology": "Single sequential run per mode, same fixed Union-Find PDF excerpt, local Qwen3 1.7B with existing .env settings. Before: original non-streaming lesson calls. After: two CPU threads, progressive output, concise mode prompts and token ceilings 350/650/1000. First visible text is backend draft availability, not browser paint. Before TTFT unavailable; non-streaming content available only at completion. Model kept loaded. Not statistically controlled; output lengths and prompts differ intentionally.",
+  "before": [
+    {
+      "level": "easy",
+      "characters": 242,
+      "status": "ok",
+      "first_visible_text_seconds": 12.769,
+      "total_seconds": 12.769
+    },
+    {
+      "level": "intermediate",
+      "characters": 516,
+      "status": "ok",
+      "first_visible_text_seconds": 27.55,
+      "total_seconds": 27.55
+    },
+    {
+      "level": "expert",
+      "characters": 713,
+      "status": "ok",
+      "first_visible_text_seconds": 22.328,
+      "total_seconds": 22.328
+    }
+  ],
+  "after": [
+    {
+      "level": "easy",
+      "model_timings": {
+        "first_token_seconds": 2.824717714000144,
+        "first_text_seconds": 3.5130115960000694,
+        "generation_seconds": 14.188,
+        "continuations": 0,
+        "output_tokens": 160,
+        "prompt_tokens": 324,
+        "load_seconds": 0.0006,
+        "prompt_eval_seconds": 2.7549,
+        "eval_seconds": 11.363
+      },
+      "characters": 185,
+      "status": "ok",
+      "first_visible_text_seconds": 3.516,
+      "total_seconds": 14.19,
+      "peak_python_ollama_rss_mib": 2347.2
+    },
+    {
+      "level": "intermediate",
+      "model_timings": {
+        "first_token_seconds": 2.8761185300008947,
+        "first_text_seconds": 3.4576157290011906,
+        "generation_seconds": 21.5155,
+        "continuations": 0,
+        "output_tokens": 253,
+        "prompt_tokens": 335,
+        "load_seconds": 0.0006,
+        "prompt_eval_seconds": 2.8359,
+        "eval_seconds": 18.6389
+      },
+      "characters": 459,
+      "status": "ok",
+      "first_visible_text_seconds": 3.458,
+      "total_seconds": 21.516,
+      "peak_python_ollama_rss_mib": 2401.4
+    },
+    {
+      "level": "expert",
+      "model_timings": {
+        "first_token_seconds": 4.207982173000346,
+        "first_text_seconds": 4.7865671110012045,
+        "generation_seconds": 23.8683,
+        "continuations": 0,
+        "output_tokens": 257,
+        "prompt_tokens": 355,
+        "load_seconds": 0.0006,
+        "prompt_eval_seconds": 4.1624,
+        "eval_seconds": 19.6598
+      },
+      "characters": 547,
+      "status": "ok",
+      "first_visible_text_seconds": 4.787,
+      "total_seconds": 23.87,
+      "peak_python_ollama_rss_mib": 2466.3
+    }
+  ],
+  "memory_note": "After RSS samples sum benchmark Python, Ollama daemon and llama-server RSS, excluding the running development app and other desktop processes. Shared pages may be counted more than once. Baseline sampler missed llama-server; comparable baseline total memory is unavailable.",
+  "web": {
+    "note": "Live local Qwen3 using previously retrieved validated Tavily evidence. No Tavily API calls; retrieval latency excluded. Before timings not collected for this workload.",
+    "runs": [
+      {
+        "level": "easy",
+        "seconds": 14.778,
+        "first_text_seconds": 0.753,
+        "timings": {
+          "first_token_seconds": 0.20454873599919665,
+          "first_text_seconds": 0.7476808489991527,
+          "generation_seconds": 14.5198,
+          "continuations": 0,
+          "output_tokens": 208,
+          "prompt_tokens": 322,
+          "load_seconds": 0.0008,
+          "prompt_eval_seconds": 0.0986,
+          "eval_seconds": 14.3156
+        },
+        "valid": true,
+        "citations": 3
+      },
+      {
+        "level": "intermediate",
+        "seconds": 15.231,
+        "first_text_seconds": 0.556,
+        "timings": {
+          "first_token_seconds": 0.14855696099948545,
+          "first_text_seconds": 0.553926976999719,
+          "generation_seconds": 15.2047,
+          "continuations": 0,
+          "output_tokens": 222,
+          "prompt_tokens": 321,
+          "load_seconds": 0.0013,
+          "prompt_eval_seconds": 0.0818,
+          "eval_seconds": 15.0565
+        },
+        "valid": true,
+        "citations": 3
+      },
+      {
+        "level": "expert",
+        "seconds": 23.051,
+        "first_text_seconds": 0.711,
+        "timings": {
+          "first_token_seconds": 0.17088073000013537,
+          "first_text_seconds": 0.7090131109998765,
+          "generation_seconds": 23.0194,
+          "continuations": 0,
+          "output_tokens": 269,
+          "prompt_tokens": 323,
+          "load_seconds": 0.001,
+          "prompt_eval_seconds": 0.1013,
+          "eval_seconds": 22.848
+        },
+        "valid": true,
+        "citations": 3
+      }
+    ]
+  },
+  "search": {
+    "seconds": 4.6731,
+    "timings": {
+      "search_seconds": 2.8043,
+      "preparation_seconds": 0.0027,
+      "ranking_seconds": 1.8644
+    },
+    "source_count": 2,
+    "valid": true,
+    "credits": 1,
+    "reuse": [
+      {
+        "level": "easy",
+        "seconds": 0.0002,
+        "cached": true,
+        "credits": 0
+      },
+      {
+        "level": "intermediate",
+        "seconds": 0.0002,
+        "cached": true,
+        "credits": 0
+      },
+      {
+        "level": "expert",
+        "seconds": 0.0002,
+        "cached": true,
+        "credits": 0
+      }
+    ]
+  },
+  "cache": {
+    "note": "Real loopback HTTP GET latency, 30 sequential requests each; PDF and web caches populated with actual generated benchmark results. First web read reloads persisted JSON. No generation/search included.",
+    "runs": [
+      {
+        "feature": "pdf",
+        "mode": "easy",
+        "requests": 30,
+        "first_hit_ms": 11.939,
+        "median_ms": 0.959,
+        "p95_ms": 1.432
+      },
+      {
+        "feature": "pdf",
+        "mode": "intermediate",
+        "requests": 30,
+        "first_hit_ms": 0.954,
+        "median_ms": 0.903,
+        "p95_ms": 1.439
+      },
+      {
+        "feature": "pdf",
+        "mode": "expert",
+        "requests": 30,
+        "first_hit_ms": 0.892,
+        "median_ms": 1.129,
+        "p95_ms": 3.084
+      },
+      {
+        "feature": "web",
+        "mode": "easy",
+        "requests": 30,
+        "first_hit_ms": 2.229,
+        "median_ms": 1.312,
+        "p95_ms": 2.229
+      },
+      {
+        "feature": "web",
+        "mode": "intermediate",
+        "requests": 30,
+        "first_hit_ms": 1.322,
+        "median_ms": 1.136,
+        "p95_ms": 1.465
+      },
+      {
+        "feature": "web",
+        "mode": "expert",
+        "requests": 30,
+        "first_hit_ms": 1.471,
+        "median_ms": 1.179,
+        "p95_ms": 1.471
+      }
+    ]
+  },
+  "limitations": [
+    "Web generation uses previously retrieved, validated real Tavily evidence; prompt/model caches were warm following the earlier validation-failure probe. These times exclude search and queue waiting.",
+    "No comparable before measurement was collected for web generation or cache-hit latency. No speedup is claimed for those paths.",
+    "Intermediate total generation improved in this sample; Easy and Expert totals did not. Streaming and cache hits improve content availability without claiming faster token decoding."
+  ]
+}

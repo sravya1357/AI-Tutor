@@ -1,0 +1,217 @@
+{
+  "module": "Performance of Find Algorithm",
+  "levels": {
+    "easy": {
+      "valid_citations": true,
+      "relevant_to_find_performance": true,
+      "client_seconds": 29.035,
+      "result": {
+        "sections": [
+          {
+            "text": "Find follows parent pointers to a set's root. Path compression shortens future paths. Together with union by rank, it gives amortized O(alpha(n)) cost per operation, where alpha is the inverse Ackermann function. Illustration. Connected friends can share a group representative, so repeated group checks follow shorter paths.",
+            "citations": [
+              {
+                "source_id": "w1",
+                "quote": "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function."
+              }
+            ],
+            "support_relevance": 0.6334
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://code-note-vr.vercel.app/disjoint-set-data-structure",
+            "title": "Disjoint-Set Data Structure (Union-Find) Complete Guide – Union by Rank and Path Compression | Dev Reference & Programming Notes",
+            "text": "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function.",
+            "evidence_type": "tavily",
+            "provider_score": 0.7106283,
+            "excerpts": [
+              "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function."
+            ],
+            "keyword_overlap": 6,
+            "relevance": 0.7834,
+            "validated": true,
+            "id": "w1"
+          }
+        ],
+        "warnings": [],
+        "query": "Union-Find Disjoint Set Union Performance of Find Algorithm parent pointers find union path compression union by rank amortized complexity explanations worked examples implementation applications",
+        "queries": [
+          "Union-Find Disjoint Set Union Performance of Find Algorithm parent pointers find union path compression union by rank amortized complexity explanations worked examples implementation applications"
+        ],
+        "revision": 12,
+        "generation_attempts": 1,
+        "evidence_corrected": true,
+        "status": "ready",
+        "provider": "tavily",
+        "evidence_cached": false,
+        "credits_consumed": 1,
+        "timings": {
+          "search_seconds": 2.7124,
+          "preparation_seconds": 0.0015,
+          "ranking_seconds": 2.0821,
+          "model_wait_seconds": 0.0,
+          "generation_seconds": 23.686
+        },
+        "cached": true,
+        "retrieval_seconds": 4.797,
+        "elapsed_seconds": 28.483,
+        "generated_at": 1797326423.4645555
+      }
+    },
+    "intermediate": {
+      "valid_citations": true,
+      "relevant_to_find_performance": true,
+      "client_seconds": 19.636,
+      "result": {
+        "sections": [
+          {
+            "text": "The 'Find' algorithm in Union-Find Disjoint Set Union is optimized for efficiency through path compression and union by rank. When searching for an element, the algorithm traverses parent pointers from the element to the root, with the number of levels traversed depending on the depth of the node. Path compression reduces future lookup times by restructuring the tree, while union by rank ensures trees remain shallow. The inverse-Ackermann function α(n) provides an amortized time complexity of O(α(n)) per operation, making find operations nearly constant time. For example, in a tree with n levels, the average number of levels traversed is minimal, ensuring efficient lookups. This optimization is critical for maintaining performance in large datasets.",
+            "citations": [
+              {
+                "source_id": "w1",
+                "quote": "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function."
+              },
+              {
+                "source_id": "w2",
+                "quote": "Complexity, and where it comes from Time: O(m α(n)) · Space: O(n) Union by rank alone keeps every tree at most log2(n) tall, so each find and union costs O(log n). … Path compression alone also gives O(log n) amortized per operation."
+              }
+            ],
+            "support_relevance": 0.8147
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://code-note-vr.vercel.app/disjoint-set-data-structure",
+            "title": "Disjoint-Set Data Structure (Union-Find) Complete Guide – Union by Rank and Path Compression | Dev Reference & Programming Notes",
+            "text": "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function.",
+            "evidence_type": "tavily",
+            "provider_score": 0.7106283,
+            "excerpts": [
+              "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function."
+            ],
+            "keyword_overlap": 6,
+            "relevance": 0.7834,
+            "validated": true,
+            "id": "w1"
+          },
+          {
+            "url": "https://learngraphtheory.org/algorithm/union-find",
+            "title": "Union-Find Visualizer: Disjoint Set Union Step by Step",
+            "text": "Complexity, and where it comes from Time: O(m α(n)) · Space: O(n) Union by rank alone keeps every tree at most log2(n) tall, so each find and union costs O(log n). … Path compression alone also gives O(log n) amortized per operation.",
+            "evidence_type": "tavily",
+            "provider_score": 0.7547343,
+            "excerpts": [
+              "Complexity, and where it comes from Time: O(m α(n)) · Space: O(n) Union by rank alone keeps every tree at most log2(n) tall, so each find and union costs O(log n).",
+              "Path compression alone also gives O(log n) amortized per operation."
+            ],
+            "keyword_overlap": 7,
+            "relevance": 0.7944,
+            "validated": true,
+            "id": "w2"
+          }
+        ],
+        "warnings": [],
+        "query": "Union-Find Disjoint Set Union Performance of Find Algorithm parent pointers find union path compression union by rank amortized complexity explanations worked examples implementation applications",
+        "queries": [
+          "Union-Find Disjoint Set Union Performance of Find Algorithm parent pointers find union path compression union by rank amortized complexity explanations worked examples implementation applications"
+        ],
+        "revision": 12,
+        "generation_attempts": 1,
+        "evidence_corrected": false,
+        "status": "ready",
+        "provider": "tavily",
+        "evidence_cached": true,
+        "credits_consumed": 0,
+        "timings": {
+          "search_seconds": 0.0,
+          "preparation_seconds": 0.0,
+          "ranking_seconds": 0.0,
+          "model_wait_seconds": 0.0,
+          "generation_seconds": 19.2336
+        },
+        "cached": true,
+        "retrieval_seconds": 0.0,
+        "elapsed_seconds": 19.234,
+        "generated_at": 1797326443.2501843
+      }
+    },
+    "expert": {
+      "valid_citations": true,
+      "relevant_to_find_performance": true,
+      "client_seconds": 28.804,
+      "result": {
+        "sections": [
+          {
+            "text": "The 'Find' algorithm in Union-Find Disjoint Set Union is critical for maintaining efficient operations, especially when combined with union by rank and path compression. The algorithm's performance is governed by the inverse-Ackermann function α(N), which ensures an amortized time complexity of O(α(N)) per operation, reflecting the slow growth of α(N) as N increases. This bound is essential for maintaining efficiency in large datasets. For example, in a tree with n elements, each find operation traverses a sequence of parent pointers from the element to the root, with the time complexity depending on the depth of the node. Path compression further reduces the tree's height, ensuring that subsequent operations remain efficient. The inverse-Ackermann function's slow growth means that find operations are nearly instantaneous for practical values of N, making the algorithm suitable for large-scale applications. The complexity analysis, supported by excerpts w1 and w2, highlights the trade-offs between time and space, emphasizing the importance of path compression in maintaining optimal performance.",
+            "citations": [
+              {
+                "source_id": "w1",
+                "quote": "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function."
+              },
+              {
+                "source_id": "w2",
+                "quote": "Complexity, and where it comes from Time: O(m α(n)) · Space: O(n) Union by rank alone keeps every tree at most log2(n) tall, so each find and union costs O(log n). … Path compression alone also gives O(log n) amortized per operation."
+              }
+            ],
+            "support_relevance": 0.821
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://code-note-vr.vercel.app/disjoint-set-data-structure",
+            "title": "Disjoint-Set Data Structure (Union-Find) Complete Guide – Union by Rank and Path Compression | Dev Reference & Programming Notes",
+            "text": "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function.",
+            "evidence_type": "tavily",
+            "provider_score": 0.7106283,
+            "excerpts": [
+              "Complexity and Inverse Ackermann Function Combining path compression and union by rank yields an amortized time complexity of O(α(N)) per operation, where α is the Inverse Ackermann function."
+            ],
+            "keyword_overlap": 6,
+            "relevance": 0.7834,
+            "validated": true,
+            "id": "w1"
+          },
+          {
+            "url": "https://learngraphtheory.org/algorithm/union-find",
+            "title": "Union-Find Visualizer: Disjoint Set Union Step by Step",
+            "text": "Complexity, and where it comes from Time: O(m α(n)) · Space: O(n) Union by rank alone keeps every tree at most log2(n) tall, so each find and union costs O(log n). … Path compression alone also gives O(log n) amortized per operation.",
+            "evidence_type": "tavily",
+            "provider_score": 0.7547343,
+            "excerpts": [
+              "Complexity, and where it comes from Time: O(m α(n)) · Space: O(n) Union by rank alone keeps every tree at most log2(n) tall, so each find and union costs O(log n).",
+              "Path compression alone also gives O(log n) amortized per operation."
+            ],
+            "keyword_overlap": 7,
+            "relevance": 0.7944,
+            "validated": true,
+            "id": "w2"
+          }
+        ],
+        "warnings": [],
+        "query": "Union-Find Disjoint Set Union Performance of Find Algorithm parent pointers find union path compression union by rank amortized complexity explanations worked examples implementation applications",
+        "queries": [
+          "Union-Find Disjoint Set Union Performance of Find Algorithm parent pointers find union path compression union by rank amortized complexity explanations worked examples implementation applications"
+        ],
+        "revision": 12,
+        "generation_attempts": 1,
+        "evidence_corrected": false,
+        "status": "ready",
+        "provider": "tavily",
+        "evidence_cached": true,
+        "credits_consumed": 0,
+        "timings": {
+          "search_seconds": 0.0,
+          "preparation_seconds": 0.0,
+          "ranking_seconds": 0.0,
+          "model_wait_seconds": 0.0,
+          "generation_seconds": 28.3066
+        },
+        "cached": true,
+        "retrieval_seconds": 0.0,
+        "elapsed_seconds": 28.307,
+        "generated_at": 1797326471.9604073
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ import re
 import generation as gen
 
 LEVELS = ("easy", "intermediate", "expert")
-REVISION = 3
+REVISION = 5
 FORMATS = {
     "easy": (gen.EasyLessonPart, "key_idea", "Key idea", "Read the example once and describe what changes in your own words."),
     "intermediate": (gen.IntermediateLessonPart, "worked_detail", "Method or worked detail", "Trace the input, intermediate steps and result on the original page."),
@@ -14,33 +14,76 @@ FORMATS = {
 PROMPTS = {
     "easy": (
         "Define one idea in plain language in key_idea. In explanation, teach that idea in "
-        "two short steps, using at most 55 words across both fields. Add one brief everyday "
-        "analogy in supplements if it helps a beginner. Avoid a list of every technical term.", 250,
+        "clear steps. Use enough detail for a beginner to understand the complete idea. "
+        "Include at most one short everyday analogy. Avoid a list of every technical term.", 200,
         "basic definition purpose simple steps introduction",
     ),
     "intermediate": (
         "Explain how the method works using the PDF's technical terms. Put a specific source example, "
         "formula or algorithm step in worked_detail and explain its inputs and result. "
-        "Use about 110 words across both fields. If the PDF omits a worked detail, identify that gap.", 440,
+        "Include every necessary step and condition without repeating the explanation. Add an example when useful. "
+        "If the PDF omits a worked detail, identify that gap.", 360,
         "working principle technical definition algorithm formula worked example",
     ),
     "expert": (
         "Cover the distinct mechanisms, formulas and implementation details actually given in "
         "each supplied section. In technical_analysis, discuss an assumption, derivation, "
         "complexity claim, trade-off or edge case supported by the excerpts, or name a specific "
-        "question the evidence leaves open. Add one analytical practice question in supplements. "
-        "Use depth proportional to the available evidence. Avoid a basic glossary.", 760, "",
+        "question the evidence leaves open. Add at most one short analytical practice question in supplements. "
+        "Use depth proportional to the available evidence and retain all necessary technical conditions. "
+        "Avoid a basic glossary.", 600, "",
     ),
 }
 
 
-def task_for(level, title):
+def task_for(level, title, expanded=True):
+    if not expanded:
+        focus = {
+            "easy": "Give a plain definition in key_idea. Explain the mechanism and necessary steps in beginner-friendly language; add an illustrative analogy when helpful.",
+            "intermediate": "Explain the mechanism and key result, including any stated complexity bound and required conditions. In worked_detail, give the necessary PDF-backed steps or worked example without repeating explanation.",
+            "expert": "Explain the PDF-stated mechanisms, mathematical results, assumptions and necessary derivation steps. In technical_analysis, cover supported limitations, trade-offs and edge cases. Identify PDF evidence gaps without claiming that no proof exists.",
+        }[level]
+        return (f"Write a {level} lesson section for {title[:180]!r}. {focus} "
+                "Be concise by removing repetition, not necessary information. Completeness takes priority over brevity. "
+                "Retain essential definitions, steps, formulas, conditions and citations in this first explanation. "
+                "Do not defer essential information to More detail. Use only PDF facts; state evidence gaps. "
+                "Put generated illustrations in supplements when they clarify the concept. "
+                "Label any analogy as illustrative. Cite supporting chunk_ids. /no_think")
     return (
         f"Write a {level} lesson section for {title[:180]!r}. {PROMPTS[level][0]} "
         "Use only PDF-supported facts in the teaching fields. Cite relevant chunk_ids. "
         "Put original illustrations and questions only in supplements. Avoid repeating the same point "
         "across fields. State gaps explicitly and write directly to the learner. /no_think"
     )
+
+
+def preserve_bound_conditions(text, chunks):
+    """Keep an explicitly stated amortized bound and both of its conditions.
+
+    Small models can turn a sequence bound into a single-operation bound when
+    shortening prose. Copy the exact cited PDF sentence instead of regenerating
+    it or inferring a new mathematical result.
+    """
+    notation = r"ackermann|\balpha\s*\(|α\s*\("
+    if not re.search(notation, text, re.I):
+        return text
+    for chunk in chunks:
+        for sentence in re.split(r"(?<=[.!?])\s+", chunk["text"]):
+            if (re.search(notation, sentence, re.I) and re.search(r"amortiz|amortis", sentence, re.I)
+                    and re.search(r"union by (?:rank|size)", sentence, re.I)
+                    and re.search(r"path compression", sentence, re.I)):
+                sentences = re.split(r"(?<=[.!?])\s+", text)
+                corrected = []
+                inserted = False
+                for item in sentences:
+                    if re.search(notation, item, re.I):
+                        if not inserted:
+                            corrected.append(sentence.strip())
+                            inserted = True
+                    else:
+                        corrected.append(item)
+                return " ".join(corrected)
+    return text
 
 
 def batches(rows, max_chars, max_chunks):
@@ -131,8 +174,8 @@ def visual_source(chunk):
 def plan(module, chunks, level, retrieve):
     by_id = {c["id"]: c for c in chunks}
     result, assigned = [], set()
-    _, limit, focus = PROMPTS[level]
-    context = gen.model_context()
+    limit = gen.mode_budget(level)
+    context = min(4096, gen.model_context())
     for number, topic in enumerate(module["topics"]):
         ids = topic.get("source_chunk_ids") or topic["chunk_ids"]
         rows = [by_id[key] for key in dict.fromkeys(ids) if key in by_id and key not in assigned]
@@ -144,10 +187,11 @@ def plan(module, chunks, level, retrieve):
             result.extend(expert_parts(number, title, rows, context, limit))
             continue
         k = 2 if level == "easy" else 4
-        topic_ids = {c["id"] for c in rows}
-        ranked = [c for c in retrieve((title + " " + focus)[:1000]) if c["id"] in topic_ids]
-        ranked_ids = dict.fromkeys(c["id"] for c in ranked + rows)
-        ranked = [by_id[key] for key in ranked_ids]
+        # Topics already carry their source passages. Rank those locally instead
+        # of embedding and searching the entire module once per topic.
+        ranked = list(rows)
+        if level == "intermediate":
+            ranked.sort(key=technical_markers, reverse=True)
         # Prefer explanatory passages to standalone slide titles when both are available.
         ranked.sort(key=lambda c: c["text"].strip() == c["heading"].strip())
         task = task_for(level, title)
@@ -164,20 +208,19 @@ def plan(module, chunks, level, retrieve):
     return result
 
 
-def render_part(part, level):
+def render_part(part, level, on_progress=None):
     chunks = part["chunks"]
     schema, field, label, activity = FORMATS[level]
-    limit = PROMPTS[level][1]
-    task = task_for(level, part["heading"])
+    limit = gen.mode_budget(level)
+    task = task_for(level, part["heading"], expanded=part.get("expanded", True))
     # Slides with few explanatory words cannot support a long technical treatment.
     explanatory_words = sum(len(re.findall(r"[^\W\d_]{3,}", chunk["text"])) for chunk in chunks)
     if explanatory_words < 35:
         task += (
-            " The extract is sparse. Use at most 55 words in explanation. Describe only what "
+            " The extract is sparse. Keep detail proportional to its evidence. Describe only what "
             "the extract demonstrates. Omit formulas, runtimes, and other claims absent from it. "
             "Leave supplements empty when the extract does not support them."
         )
-        limit = min(limit, 250)
     source_activity = all(visual_source(chunk) for chunk in chunks)
     if source_activity:
         reply = schema(
@@ -185,11 +228,19 @@ def render_part(part, level):
             chunk_ids=[chunk["id"] for chunk in chunks], supplements=[], **{field: activity},
         )
     else:
-        reply = gen.generate(schema, task, chunks,
-                             max_output=limit, require_full_context=True)
+        options = dict(max_output=limit, require_full_context=True,
+                       context_limit=min(4096, gen.model_context()),
+                       num_threads=gen.cpu_threads())
+        if on_progress is not None:
+            options["on_progress"] = on_progress
+        reply = gen.generate(schema, task, chunks, **options)
     available = {c["id"] for c in chunks}
     if not reply.chunk_ids or not set(reply.chunk_ids) <= available:
         raise gen.GenerationError("The lesson returned an invalid PDF citation.")
+    if not part.get("expanded", True):
+        cited = [c for c in chunks if c["id"] in reply.chunk_ids]
+        reply.explanation = preserve_bound_conditions(reply.explanation, cited)
+        setattr(reply, field, preserve_bound_conditions(getattr(reply, field), cited))
     supplements = [
         {"kind": item.kind, "text": gen.clean_answer(item.text)} for item in reply.supplements
     ]

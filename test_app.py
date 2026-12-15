@@ -56,7 +56,7 @@ def test_lesson_queue_yields_between_sections(tmp_path, monkeypatch):
         part = {"topic_index": 0, "heading": "Chapter 1", "chunks": chunks}
         return [part] * (3 if level == "easy" else 1)
 
-    def rendered(part, level):
+    def rendered(part, level, **kwargs):
         calls.append(level)
         if len(calls) == 1:
             entered.set()
@@ -76,10 +76,14 @@ def test_lesson_queue_yields_between_sections(tmp_path, monkeypatch):
         finally:
             release.set()
         for _ in range(100):
-            if client.get(path+"easy").json()["status"] == "ready":
+            if client.get(path+"expert").json()["status"] == "ready":
                 break
             time.sleep(.01)
         assert client.get(path+"expert").json()["status"] == "ready"
+        assert client.get(path+"easy").json()["status"] == "paused"
+        assert calls == ["easy", "expert"]
+        client.post(path+"easy")
+        main.app.state.lessons.submit(lambda: None).result(timeout=3)
         assert client.get(path+"easy").json()["status"] == "ready"
         assert calls == ["easy", "expert", "easy", "easy"]
 
@@ -90,6 +94,7 @@ def test_pipeline(tmp_path, monkeypatch):
         raise httpx.ConnectError("offline")
     monkeypatch.setattr(httpx, "post", offline)
     monkeypatch.delenv("OLLAMA_MODEL", raising=False)
+    monkeypatch.setenv("OLLAMA_NUM_CTX", "8192")
     main.db.cache_clear()
     if not os.getenv("REAL_MODEL"):
         monkeypatch.setattr(rag, "encoder", LocalTestEncoder)
@@ -177,7 +182,7 @@ def test_pipeline(tmp_path, monkeypatch):
 
         def lesson_ollama(url, **kwargs):
             body = kwargs["json"]
-            prompt, raw = body["messages"][1]["content"].split("\nExcerpts: ")
+            raw, prompt = body["messages"][1]["content"].removeprefix("Excerpts: ").split("\nTask: ", 1)
             sources = json.loads(raw)
             assert all("atoms" in value and "trees" not in value for value in sources.values())
             assert list(sources) == body["format"]["properties"]["chunk_ids"]["items"]["enum"]
@@ -194,6 +199,15 @@ def test_pipeline(tmp_path, monkeypatch):
             return httpx.Response(200, json={"message": {"content": json.dumps(result)}})
 
         monkeypatch.setattr(httpx, "post", lesson_ollama)
+        from contextlib import contextmanager
+        @contextmanager
+        def lesson_stream(method, url, **kwargs):
+            response = httpx.post(url, **kwargs)
+            data = response.json()
+            data.update(done=True, done_reason="stop")
+            yield type("Stream", (), {"status_code": 200, "is_success": True,
+                                       "iter_lines": lambda _: iter([json.dumps(data)])})()
+        monkeypatch.setattr(httpx, "stream", lesson_stream)
         for level in ("easy", "intermediate", "expert"):
             assert client.post(lesson_root+level).status_code == 202
             main.app.state.lessons.submit(lambda: None).result(timeout=10)
@@ -246,8 +260,19 @@ def test_pipeline(tmp_path, monkeypatch):
         assert client.post(path+"/search",json=dict(query,page=1)).json()["hybrid"][0]["page"] == 1
         assert client.delete(path).is_success
         assert not cache.exists()
+        history = client.get("/api/documents/history").json()
+        assert any(row["id"] == a["id"] for row in history)
+        archived = client.get("/api/documents/history/"+a["id"]+"/pdf")
+        assert archived.status_code == 200
+        assert archived.headers["content-type"].startswith("application/pdf")
+        assert archived.content == original_pdf
+        assert (tmp_path/"history"/a["id"]/"source.pdf").exists()
         assert client.post(path+"/search", json=query).status_code == 404
         assert client.post("/api/documents/"+b["id"]+"/search",json=query).json()["keyword"] == []
+    with TestClient(main.app) as restarted:
+        assert any(row["id"] == a["id"] for row in restarted.get("/api/documents/history").json())
+        assert restarted.get("/api/documents/history/"+a["id"]+"/pdf").content == original_pdf
+        assert all(row["id"] != a["id"] for row in restarted.get("/api/documents").json())
 
 
 @pytest.mark.parametrize("pages,limit", [(1,3),(5,3),(6,5),(10,5),(11,8),(20,8),
@@ -436,3 +461,50 @@ def test_ollama_streaming_validation(monkeypatch):
     assert events[0]["type"] == "answer"
     assert events[-1] == dict(type="done", answer=text, sources=[dict(id="c1", text=text)])
     assert all("Do not display" not in e["answer"] for e in events)
+
+
+def test_mode_prefetch_is_ignored_and_selected_mode_generates_on_demand(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ROOT", tmp_path)
+    monkeypatch.setattr(rag, "encoder", LocalTestEncoder)
+    main.db.cache_clear()
+    calls = []
+    def planned(module, chunks, level, retrieve):
+        return [{"topic_index": 0, "heading": "Chapter 1", "chunks": chunks}] * 3
+    def rendered(part, level, **kwargs):
+        calls.append(level)
+        return {"topic_index": 0, "heading": part["heading"],
+                "processed_chunk_ids": [c["id"] for c in part["chunks"]]}
+    monkeypatch.setattr(main.learning, "plan", planned)
+    monkeypatch.setattr(main.learning, "render_part", rendered)
+    with TestClient(main.app) as client:
+        doc = finish(client, pdf("prefetch"))
+        path = f"/api/documents/{doc['id']}/modules/m1/lessons/expert"
+        client.post(path + "?prefetch=true")
+        main.app.state.lessons.submit(lambda: None).result(timeout=5)
+        assert client.get(path).json()["status"] == "idle"
+        assert calls == []
+        client.post(path)
+        main.app.state.lessons.submit(lambda: None).result(timeout=5)
+        assert client.get(path).json()["status"] == "ready"
+        assert calls == ["expert"] * 3
+
+
+def test_selected_mode_moves_ahead_of_queued_background_work():
+    from threading import Event
+    from lesson_queue import LessonExecutor
+    entered, release = Event(), Event()
+    calls = []
+    def block():
+        entered.set()
+        assert release.wait(3)
+    with LessonExecutor() as queue:
+        queue.submit_key("old", 1, block)
+        assert entered.wait(1)
+        try:
+            queue.submit_key("old", 1, calls.append, "old")
+            queue.submit_key("selected", 2, calls.append, "selected")
+            queue.prioritize("selected")
+        finally:
+            release.set()
+        queue.submit(lambda: None).result(timeout=3)
+    assert calls == ["selected", "old"]
