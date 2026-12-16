@@ -80,7 +80,7 @@ export function KnowledgeTree({ documents, activeDoc, openDocument }) {
   );
 }
 
-export function ModuleList({ id, name, openModule, api }) {
+export function ModuleList({ id, name, openModule, api, format = "text" }) {
   const [modules, setModules] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -101,7 +101,7 @@ export function ModuleList({ id, name, openModule, api }) {
         </div>
         {modules && <span className="badge">{modules.length} modules</span>}
       </div>
-      <p>Choose a module, then learn at your own pace.</p>
+      <p>Choose a module to open its {format === "audio" ? "audio lesson" : format === "slides" ? "slide presentation" : "text lesson"}.</p>
       {error ? <p role="alert">{error} <button onClick={() => setRetry((n) => n + 1)}>Retry loading modules</button></p> :
         !modules ? <p role="status">Loading modules…</p> :
         !modules.length ? <p>No modules available.</p> : (
@@ -132,9 +132,7 @@ function cacheLesson(path, result) {
   if (lessonCache.size > 60) lessonCache.delete(lessonCache.keys().next().value);
 }
 
-export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
-  const [level, setLevel] = useState("easy");
-  const [expanded, setExpanded] = useState({});
+export default function ModuleLesson({ id, moduleId, api, sourceNotes, level, setLevel, expanded, setExpanded }) {
   const modulePath = "/" + id + "/modules/" + encodeURIComponent(moduleId);
   const [lessons, setLessons] = useState(() => Object.fromEntries(
     levels.map(([key]) => [key, lessonCache.get(modulePath + "/lessons/" + key)])
@@ -162,9 +160,17 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
   useEffect(() => {
     let ignore = false;
     const controller = new AbortController();
+    let timer;
+    let reconnects = 0;
+    let legacyResumes = 0;
+    let latest;
+    const legacyLengthFailure = (result) => result?.status === "failed" && /length limit/i.test(result.error || "");
     function receive(result) {
-      cacheLesson(path, result);
-      if (!ignore) setLessons((previous) => ({ ...previous, [variant]: result }));
+      latest = result;
+      const shown = legacyLengthFailure(result) && legacyResumes === 0
+        ? { ...result, status: "queued", recovering: true, error: null } : result;
+      cacheLesson(path, shown);
+      if (!ignore) setLessons((previous) => ({ ...previous, [variant]: shown }));
     }
     async function load() {
       try {
@@ -174,13 +180,21 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
         if (["queued", "generating"].includes(result.status)) {
           await streamLessonState(path, receive, controller.signal);
         }
+        if (!ignore && legacyLengthFailure(latest) && legacyResumes++ === 0) {
+          timer = setTimeout(load, 250);
+        }
       } catch (e) {
-        if (!ignore) setError(e.message);
+        if (!ignore && reconnects < 3) {
+          setLessons((previous) => previous[variant]
+            ? { ...previous, [variant]: { ...previous[variant], status: "queued", recovering: true, error: null } }
+            : previous);
+          timer = setTimeout(load, 500 * 2 ** reconnects++);
+        } else if (!ignore) setError(e.message);
       }
     }
     setError("");
     load();
-    return () => { ignore = true; controller.abort(); };
+    return () => { ignore = true; clearTimeout(timer); controller.abort(); };
   }, [path, retry, api]);
 
   function select(next) {
@@ -210,7 +224,7 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
         <div className="flex gap-3">
           {(selected?.status === "ready" || expanded[level]) && <button className="link"
             onClick={() => setExpanded((previous) => ({ ...previous, [level]: !previous[level] }))}>
-            {expanded[level] ? "Concise explanation" : "More detail"}
+            {expanded[level] ? "Main explanation" : "More detail"}
           </button>}
           <button className="link" onClick={sourceNotes}>All modules</button>
         </div>
@@ -231,12 +245,12 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes }) {
           selected.status === "failed" ? (
             <p role="alert">{selected.error} <button onClick={() => setRetry((n) => n + 1)}>Resume lesson</button></p>
           ) : selected.status === "queued" ? (
-            <p role="status">{selected.parts.length > 0
+            <p role="status">{selected.recovering ? "Completing the explanation automatically…" : selected.parts.length > 0
               ? `Completed ${selected.parts.length} of ${selected.total} sections. Waiting for the next section…`
               : "Waiting for local Qwen. PDF excerpts are available below."}</p>
           ) :
             selected.status === "generating" ? (
-              <p role="status">Completed {selected.parts.length} of {selected.total} sections. You can switch levels while Qwen works.</p>
+              <p role="status">{selected.recovering ? "Completing the explanation automatically…" : `Completed ${selected.parts.length} of ${selected.total} sections. You can switch levels while Qwen works.`}</p>
             ) : null}
         {(selected?.topics || content?.topics || preview?.topics || []).map((topic, index) => {
           const generatedParts = selected?.parts.filter((part) => part.topic_index === index) || [];

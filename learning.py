@@ -114,6 +114,30 @@ def bounded_passages(rows, max_chars):
             yield {**row, "text": text}
 
 
+def split_for_recovery(part):
+    """Split an oversized teaching section without discarding source material."""
+    depth = part.get("recovery_depth", 0)
+    chunks = part["chunks"]
+    if depth >= 2:
+        return []
+    if len(chunks) > 1:
+        midpoint = len(chunks)//2
+        groups = [chunks[:midpoint], chunks[midpoint:]]
+    elif chunks and len(chunks[0]["text"]) >= 300:
+        text = chunks[0]["text"]
+        midpoint = len(text)//2
+        boundaries = [m.end() for m in re.finditer(r"[.!?]\s+|\n\s*\n", text)
+                      if len(text)//4 <= m.end() <= 3*len(text)//4]
+        boundary = min(boundaries, key=lambda position: abs(position-midpoint)) if boundaries else text.rfind(" ", 0, midpoint)
+        if boundary <= 0:
+            return []
+        groups = [[dict(chunks[0], text=text[:boundary].rstrip())],
+                  [dict(chunks[0], text=text[boundary:].lstrip())]]
+    else:
+        return []
+    return [dict(part, chunks=group, recovery_depth=depth+1) for group in groups]
+
+
 def expert_parts(topic_index, title, rows, context, limit):
     """Group nearby source sections in a bounded call while keeping complete coverage."""
     task = task_for("expert", title)
@@ -213,6 +237,10 @@ def render_part(part, level, on_progress=None):
     schema, field, label, activity = FORMATS[level]
     limit = gen.mode_budget(level)
     task = task_for(level, part["heading"], expanded=part.get("expanded", True))
+    if part.get("resume_from_limit"):
+        task += (" The heading may be an imperfect figure caption. Teach the subject actually described "
+                 "by the excerpts. Keep necessary facts, avoid repeating them across fields, and add "
+                 "only illustrations that help explain those facts.")
     # Slides with few explanatory words cannot support a long technical treatment.
     explanatory_words = sum(len(re.findall(r"[^\W\d_]{3,}", chunk["text"])) for chunk in chunks)
     if explanatory_words < 35:
@@ -222,6 +250,7 @@ def render_part(part, level, on_progress=None):
             "Leave supplements empty when the extract does not support them."
         )
     source_activity = all(visual_source(chunk) for chunk in chunks)
+    source_fallback = False
     if source_activity:
         reply = schema(
             explanation="Use the original PDF page to inspect this visual source.",
@@ -231,20 +260,34 @@ def render_part(part, level, on_progress=None):
         options = dict(max_output=limit, require_full_context=True,
                        context_limit=min(4096, gen.model_context()),
                        num_threads=gen.cpu_threads())
+        if part.get("automatic_section_recovery") and split_for_recovery(part):
+            options["split_on_limit"] = True
         if on_progress is not None:
             options["on_progress"] = on_progress
-        reply = gen.generate(schema, task, chunks, **options)
+        if part.get("resume_from_limit"):
+            options["resume_from_limit"] = True
+        try:
+            reply = gen.generate(schema, task, chunks, **options)
+        except gen.GenerationError as exc:
+            exhausted_leaf = exc.code == "output_limit" and not split_for_recovery(part)
+            if exc.code != "repetitive_output" and not exhausted_leaf:
+                raise
+            # Preserve all supplied PDF information instead of accepting a
+            # repetitive model draft or spending another call on the same loop.
+            reply = schema(explanation="\n\n".join(chunk["text"].strip() for chunk in chunks),
+                           chunk_ids=[chunk["id"] for chunk in chunks], supplements=[], **{field: "PDF explanation"})
+            source_fallback = True
     available = {c["id"] for c in chunks}
     if not reply.chunk_ids or not set(reply.chunk_ids) <= available:
         raise gen.GenerationError("The lesson returned an invalid PDF citation.")
-    if not part.get("expanded", True):
+    if not source_fallback and not part.get("expanded", True):
         cited = [c for c in chunks if c["id"] in reply.chunk_ids]
         reply.explanation = preserve_bound_conditions(reply.explanation, cited)
         setattr(reply, field, preserve_bound_conditions(getattr(reply, field), cited))
     supplements = [
         {"kind": item.kind, "text": gen.clean_answer(item.text)} for item in reply.supplements
     ]
-    explanation = gen.clean_answer(reply.explanation)
+    explanation = reply.explanation.strip() if source_fallback else gen.clean_answer(reply.explanation)
     # Local models sometimes mirror a supplement in both fields. Keep it in its labelled field.
     for item in supplements:
         explanation = re.sub(re.escape(item["text"]), "", explanation, flags=re.I)
@@ -253,15 +296,16 @@ def render_part(part, level, on_progress=None):
         r"(?:analogy|example|supplementary explanation|practice question)"
         r"(?:\*\*)?[ \t]*:?[ \t]*(?:\*\*)?[ \t]*$",
         "", explanation,
-    )
-    explanation = gen.clean_answer(explanation)
+    ) if not source_fallback else explanation
+    explanation = explanation.strip() if source_fallback else gen.clean_answer(explanation)
     return {
         "topic_index": part["topic_index"],
         "heading": part["heading"],
         "source_headings": part.get("source_headings", []),
         "explanation": explanation,
         "focus_label": "Study activity" if source_activity else label,
-        "focus_text": gen.clean_answer(getattr(reply, field)),
+        "focus_text": "" if source_fallback else gen.clean_answer(getattr(reply, field)),
+        "source_fallback": source_fallback,
         "source_activity": source_activity,
         "supplements": supplements,
         "sources": [

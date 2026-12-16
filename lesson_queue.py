@@ -9,6 +9,7 @@ class LessonExecutor:
         self.condition = Condition()
         self.pending = []
         self.focus = None
+        self.groups = {}
         self.closed = False
         self.limit = max(1, int(os.getenv("GENERATION_QUEUE_SIZE", "32")))
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lessons")
@@ -19,7 +20,7 @@ class LessonExecutor:
             self.focus = key
             self.condition.notify()
 
-    def submit_key(self, key, priority, fn, *args, **kwargs):
+    def submit_key(self, key, priority, fn, *args, focus_group=None, **kwargs):
         future = Future()
         with self.condition:
             if self.closed:
@@ -31,6 +32,8 @@ class LessonExecutor:
             if len(self.pending) >= self.limit:
                 raise RuntimeError("The generation queue is full. Please try again shortly.")
             self.pending.append((key, priority, future, fn, args, kwargs))
+            if focus_group is not None:
+                self.groups[key] = focus_group
             self.condition.notify()
         return future
 
@@ -43,10 +46,11 @@ class LessonExecutor:
                 self.condition.wait_for(lambda: self.pending or self.closed)
                 if not self.pending:
                     return
-                index = min(range(len(self.pending)), key=lambda i:
-                            0 if self.pending[i][0] is not None and self.pending[i][0] == self.focus
-                            else self.pending[i][1])
-                _, _, future, fn, args, kwargs = self.pending.pop(index)
+                index = min(range(len(self.pending)), key=lambda i: (
+                            0 if self.pending[i][0] is not None and self.groups.get(self.pending[i][0], self.pending[i][0]) == self.focus else 1,
+                            self.pending[i][1]))
+                key, _, future, fn, args, kwargs = self.pending.pop(index)
+                self.groups.pop(key, None)
             if future.set_running_or_notify_cancel():
                 try:
                     future.set_result(fn(*args, **kwargs))

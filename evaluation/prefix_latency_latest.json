@@ -1,0 +1,91 @@
+{
+  "methodology": "Identical complete answer text and supporting IDs, identical evidence, model, 4096 context, CPU threads and 350-token allowance. Uses the production streaming payload preparation. Task-first restores only the earlier instruction ordering. The first mode warms each layout; compare subsequent modes. JSON whitespace can vary, so output token counts are recorded. No Tavily or extraction calls. This isolates prompt processing, not a whole-module speed guarantee.",
+  "configuration": {
+    "model": "qwen3:1.7b",
+    "context": 4096,
+    "budgets": {
+      "easy": 350
+    },
+    "threads": 2,
+    "think": false,
+    "keep_alive": "15m",
+    "continuations": "1",
+    "stream_revision": 2
+  },
+  "answer_sha256": "478a76a5c31682db434ec4001f0b8da9a5935cbecbd76e877bf4e9bfb87d0cfb",
+  "evidence_sha256": "b563328475ad27eb5f1217ce3f82e783e758b1a3e9f845419bfdc9834dc9988c",
+  "runs": [
+    {
+      "round": 1,
+      "layout": "task_first",
+      "mode": "easy",
+      "exact_same_answer": true,
+      "total_seconds": 11.8527,
+      "first_token_seconds": 2.9564,
+      "prompt_seconds": 2.7806,
+      "eval_seconds": 8.8916,
+      "prompt_tokens": 297,
+      "output_tokens": 93
+    },
+    {
+      "round": 1,
+      "layout": "task_first",
+      "mode": "intermediate",
+      "exact_same_answer": true,
+      "total_seconds": 9.4154,
+      "first_token_seconds": 2.8571,
+      "prompt_seconds": 2.8055,
+      "eval_seconds": 6.5586,
+      "prompt_tokens": 297,
+      "output_tokens": 86
+    },
+    {
+      "round": 1,
+      "layout": "task_first",
+      "mode": "expert",
+      "exact_same_answer": true,
+      "total_seconds": 9.035,
+      "first_token_seconds": 2.7285,
+      "prompt_seconds": 2.6837,
+      "eval_seconds": 6.3069,
+      "prompt_tokens": 297,
+      "output_tokens": 84
+    },
+    {
+      "round": 1,
+      "layout": "evidence_first",
+      "mode": "easy",
+      "exact_same_answer": true,
+      "total_seconds": 8.6123,
+      "first_token_seconds": 2.6246,
+      "prompt_seconds": 2.5861,
+      "eval_seconds": 5.9871,
+      "prompt_tokens": 298,
+      "output_tokens": 81
+    },
+    {
+      "round": 1,
+      "layout": "evidence_first",
+      "mode": "intermediate",
+      "exact_same_answer": true,
+      "total_seconds": 6.788,
+      "first_token_seconds": 0.5043,
+      "prompt_seconds": 0.4793,
+      "eval_seconds": 6.2836,
+      "prompt_tokens": 298,
+      "output_tokens": 84
+    },
+    {
+      "round": 1,
+      "layout": "evidence_first",
+      "mode": "expert",
+      "exact_same_answer": true,
+      "total_seconds": 8.1291,
+      "first_token_seconds": 0.4817,
+      "prompt_seconds": 0.4586,
+      "eval_seconds": 7.6473,
+      "prompt_tokens": 298,
+      "output_tokens": 102
+    }
+  ]
+}

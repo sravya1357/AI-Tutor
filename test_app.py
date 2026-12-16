@@ -508,3 +508,91 @@ def test_selected_mode_moves_ahead_of_queued_background_work():
             release.set()
         queue.submit(lambda: None).result(timeout=3)
     assert calls == ["selected", "old"]
+
+
+def test_restore_history_preserves_saved_learning_and_rebuilds_search(tmp_path, monkeypatch):
+    from uuid import uuid4
+    monkeypatch.setattr(main, 'ROOT', tmp_path)
+    monkeypatch.setattr(rag, 'encoder', LocalTestEncoder)
+    main.db.cache_clear()
+    with TestClient(main.app) as client:
+        document=finish(client,pdf('Union Find'))
+        doc=document['id']; path=tmp_path/doc
+        original=(path/'source.pdf').read_bytes()
+        knowledge=json.loads((path/'knowledge.json').read_text())
+        (path/'media'/'saved').mkdir(parents=True)
+        (path/'media'/'saved'/'lesson.wav').write_bytes(b'saved audio')
+        (path/'lessons').mkdir(exist_ok=True)
+        (path/'lessons'/'saved.json').write_text('{"saved":true}')
+        migrated = main.reindex_document(main.UUID(doc))
+        assert migrated['collection'] != doc
+        assert client.delete('/api/documents/'+doc).is_success
+        assert not path.exists()
+        restore='/api/documents/history/'+doc+'/restore'
+        response=client.post(restore)
+        assert response.status_code == 202 and response.json()['restored']
+        assert client.post(restore).status_code == 202  # duplicate click is safe
+        for _ in range(200):
+            restored=next(d for d in client.get('/api/documents').json() if d['id']==doc)
+            if restored['status'] != 'processing': break
+            time.sleep(.01)
+        assert restored['status']=='ready'
+        assert (path/'source.pdf').read_bytes()==original
+        assert (path/'media'/'saved'/'lesson.wav').read_bytes()==b'saved audio'
+        assert json.loads((path/'lessons'/'saved.json').read_text())=={'saved':True}
+        assert json.loads((path/'knowledge.json').read_text())==knowledge
+        assert client.get('/api/documents/history').json()==[]
+        search=client.post('/api/documents/'+doc+'/search',json={'question':'Union Find','mode':'hybrid'})
+        assert search.status_code==200 and search.json()['hybrid']
+        assert client.post('/api/documents/history/'+str(uuid4())+'/restore').status_code==404
+    with TestClient(main.app) as client:
+        assert any(d['id']==doc for d in client.get('/api/documents').json())
+        assert client.get('/api/documents/history').json()==[]
+        assert client.delete('/api/documents/'+doc).is_success
+        assert any(d['id']==doc for d in client.get('/api/documents/history').json())
+
+
+def test_restore_rejects_reuploaded_duplicate_without_losing_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, 'ROOT', tmp_path)
+    monkeypatch.setattr(rag, 'encoder', LocalTestEncoder)
+    main.db.cache_clear()
+    with TestClient(main.app) as client:
+        data=pdf('Restore duplicate')
+        archived=finish(client,data)
+        assert client.delete('/api/documents/'+archived['id']).is_success
+        active=finish(client,data)
+        assert active['id']!=archived['id']
+        response=client.post('/api/documents/history/'+archived['id']+'/restore')
+        assert response.status_code==409
+        assert (tmp_path/'history'/archived['id']/'source.pdf').read_bytes()==data
+        assert (tmp_path/active['id']/'source.pdf').read_bytes()==data
+
+
+def test_permanently_remove_archived_pdf_and_all_saved_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, 'ROOT', tmp_path)
+    monkeypatch.setattr(rag, 'encoder', LocalTestEncoder)
+    main.db.cache_clear()
+    with TestClient(main.app) as client:
+        removed=finish(client,pdf('Permanently removed'))
+        kept=finish(client,pdf('Keep active'))
+        doc=removed['id']; endpoint='/api/documents/history/'+doc
+        # An active document cannot be deleted through the History endpoint.
+        assert client.delete(endpoint).status_code==404
+        saved=tmp_path/doc/'media'/'saved'
+        saved.mkdir(parents=True)
+        (saved/'lesson.wav').write_bytes(b'saved audio')
+        assert client.delete('/api/documents/'+doc).is_success
+        archive=tmp_path/'history'/doc
+        assert (archive/'media'/'saved'/'lesson.wav').is_file()
+        response=client.delete(endpoint)
+        assert response.status_code==200 and response.json()['permanent'] is True
+        assert not archive.exists()
+        assert client.get('/api/documents/history').json()==[]
+        assert client.get(endpoint+'/pdf').status_code==404
+        assert client.post(endpoint+'/restore').status_code==404
+        assert client.delete(endpoint).status_code==404
+        assert (tmp_path/kept['id']/'source.pdf').is_file()
+        assert client.delete('/api/documents/history/not-a-uuid').status_code==422
+    with TestClient(main.app) as client:
+        assert client.get('/api/documents/history').json()==[]
+        assert (tmp_path/kept['id']/'source.pdf').is_file()

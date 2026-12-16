@@ -25,12 +25,12 @@ def test_generated_analogy_is_displayed_only_as_a_supplement(monkeypatch):
     assert result["supplements"] == [dict(kind="analogy", text=analogy)]
 
 
-def test_sparse_expert_slide_uses_short_output_budget(monkeypatch):
+def test_sparse_expert_slide_keeps_mode_allowance_without_inventing_analysis(monkeypatch):
     import generation as gen
 
     def generate(schema, task, chunks, **options):
-        assert options["max_output"] == 250
-        assert "at most 55 words" in task
+        assert options["max_output"] == gen.mode_budget("expert")
+        assert "at most 55 words" not in task
         return schema(explanation="The example shows the values being sorted.",
                       technical_analysis="The slide gives no complexity derivation.",
                       chunk_ids=["c29"], supplements=[])

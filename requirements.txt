@@ -14,3 +14,5 @@ python-dotenv
 httpx>=0.27,<1  # Local Ollama HTTP API
 pytest
 psutil>=5,<8  # Local evaluation and process memory measurements
+piper-tts==1.9.2  # Offline CPU speech; voice weights installed separately
+python-pptx==1.0.2  # Cached slide exports

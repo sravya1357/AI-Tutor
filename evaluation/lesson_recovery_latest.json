@@ -1,0 +1,94 @@
+{
+  "before_failed_section": {
+    "status": "failed",
+    "error": "This section reached its length limit. Resume with a larger mode token budget.",
+    "seconds": 83.909,
+    "attempts": [
+      {
+        "allowance": 350,
+        "reason": "length",
+        "prompt_tokens": 436,
+        "output_tokens": 350,
+        "eval_seconds": 26.930963
+      },
+      {
+        "allowance": 700,
+        "reason": "length",
+        "prompt_tokens": 436,
+        "output_tokens": 700,
+        "eval_seconds": 56.633461
+      }
+    ]
+  },
+  "retained_sections_before_resume": 5,
+  "events": [
+    {
+      "status": "queued",
+      "completed_sections": 5,
+      "recovering": false,
+      "total_sections": 7,
+      "seconds": 0.041
+    },
+    {
+      "status": "generating",
+      "completed_sections": 5,
+      "recovering": false,
+      "total_sections": 7,
+      "seconds": 1.049
+    },
+    {
+      "status": "generating",
+      "completed_sections": 6,
+      "recovering": false,
+      "total_sections": 7,
+      "seconds": 47.352
+    },
+    {
+      "status": "generating",
+      "completed_sections": 6,
+      "recovering": true,
+      "total_sections": 8,
+      "seconds": 80.549
+    },
+    {
+      "status": "generating",
+      "completed_sections": 7,
+      "recovering": false,
+      "total_sections": 8,
+      "seconds": 98.656
+    },
+    {
+      "status": "ready",
+      "completed_sections": 8,
+      "recovering": false,
+      "total_sections": 8,
+      "seconds": 112.749
+    }
+  ],
+  "status": "ready",
+  "seconds": 112.749,
+  "completed_sections": 8,
+  "total_sections": 8,
+  "error": null,
+  "completed_sections_unchanged": true,
+  "source_fallback_sections": 1,
+  "cached_http_median_ms": 3.059,
+  "section_generation_seconds": [
+    46.3268,
+    18.0809,
+    13.7367
+  ],
+  "previously_failing_section_completed_seconds": 54.373,
+  "observed_loop": {
+    "draft_characters": 13208,
+    "maximum_identical_long_sentence_repetitions": 29,
+    "action": "Stopped only the verified reloadable backend worker; preserved completed sections; activated the repetition guard."
+  },
+  "methodology": "Actual affected PDF lesson on local Qwen3 1.7B. Baseline is a failed single section, not successful full-lesson generation. The first recovery split that section and completed it automatically. A later section entered a repetitive model loop; after activating the guard, only unfinished work resumed. End-to-end seconds include queueing and HTTP polling. Cached median uses ten real loopback GET requests. No word limits were added. Source fallback preserves complete supplied PDF text when model output is repetitive or a smallest section cannot finish.",
+  "validation": {
+    "backend_tests_passed": 163,
+    "opt_in_tests_skipped": 5,
+    "frontend_build": "passed",
+    "cached_sections_compared_for_exact_equality": 5
+  }
+}

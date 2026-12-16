@@ -1,0 +1,57 @@
+{
+  "methodology": "New formats have no before-implementation baseline. Real saved PDF lesson for slides and twenty backend cache reads; three short native-language samples for Piper; optional fresh Qwen translations with the shared MiniLM consistency check. Isolated temporary artifacts, no web or PDF reindexing. Backend timings do not establish browser playback p95 or whole-module performance.",
+  "speech": {
+    "en": {
+      "fresh_seconds_including_voice_load": 0.6033,
+      "audio_seconds": 1.7531
+    },
+    "te": {
+      "fresh_seconds_including_voice_load": 0.691,
+      "audio_seconds": 4.1099
+    },
+    "hi": {
+      "fresh_seconds_including_voice_load": 0.7137,
+      "audio_seconds": 3.5759
+    }
+  },
+  "translations": {
+    "te": {
+      "status": "failed",
+      "seconds": 12.1266,
+      "error": "The local model could not preserve this translation reliably. The original Text lesson is available; retry or select English audio."
+    },
+    "hi": {
+      "status": "failed",
+      "seconds": 7.3694,
+      "error": "The local model could not preserve this translation reliably. The original Text lesson is available; retry or select English audio."
+    }
+  },
+  "slides": {
+    "lesson": "Overview",
+    "slide_count": 9,
+    "fresh_seconds": 0.00602,
+    "timings": {
+      "queue_seconds": 0.0003,
+      "processing_seconds": 0.001,
+      "elapsed_seconds": 0.0016
+    },
+    "cache_reads": 20,
+    "cache_median_ms": 0.248,
+    "cache_p95_ms": 0.326
+  },
+  "audio": {
+    "sample_only": true,
+    "fresh_seconds": 0.5424,
+    "timings": {
+      "queue_seconds": 0.0007,
+      "first_audio_seconds": 0.5368,
+      "processing_seconds": 0.5361,
+      "elapsed_seconds": 0.5374
+    },
+    "cache_reads": 20,
+    "cache_median_ms": 0.161,
+    "cache_p95_ms": 0.202
+  },
+  "backend_rss_mib": 557.3,
+  "backend_peak_rss_mib": 557.3
+}

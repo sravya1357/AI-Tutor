@@ -1,0 +1,9 @@
+{
+  "module": "image tiles. Unfortunately, this approach increases luminosity in the",
+  "before_slides": 23,
+  "after_slides": 13,
+  "before_short_slides": 3,
+  "after_short_slides": 0,
+  "complete_text_preserved_in_order": true,
+  "methodology": "Rebuilt a saved lesson with matching cached text; no Qwen, retrieval or audio generation. Short means one text block of 160 characters or fewer."
+}

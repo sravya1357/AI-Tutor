@@ -14,6 +14,8 @@ from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
 from threading import Lock, RLock
+from queue import Queue, Empty, Full
+from threading import Event
 from uuid import UUID, uuid4
 from typing import Literal
 
@@ -29,6 +31,7 @@ import generation as gen
 import pipeline as rag
 import learning
 import web_learning
+import media_learning
 from lesson_queue import LessonExecutor
 
 load_dotenv()
@@ -91,9 +94,12 @@ async def lifespan(app):
         cache_dir = ROOT / "web_cache"
         web_learning._search_cache.directory = cache_dir / "evidence"
         app.state.web_lessons = web_learning.WebLessons(web, inference, lessons, cache_dir / "explanations")
+        app.state.media = media_learning.MediaLessons(lessons, inference, media_context,
+            lambda doc, module, level, expanded: start_lesson(doc, module, level, expanded=expanded), lock)
         try:
             yield
         finally:
+            app.state.media.closed = True
             app.state.web_lessons.close()
 
 
@@ -172,25 +178,30 @@ def process(path, meta):
             if not chunks:
                 raise gen.GenerationError("No indexable text.")
             save(path / "chunks.json", chunks)
-            collection = db().create_collection(path.name, metadata={"hnsw:space": "cosine"},
+        else:
+            chunks = read(path / "chunks.json")
+        if not meta["chunks"] or meta.get("restore_index"):
+            model = rag.encoder()
+            collection = db().get_or_create_collection(path.name, metadata={"hnsw:space": "cosine"},
                                                 embedding_function=None)
             for i in range(0, len(chunks), 64):
                 update(stage="Indexing passages", progress=30 + int(60*i/len(chunks)))
                 batch = chunks[i:i+64]
                 texts = [c["text"] for c in batch]
-                collection.add(ids=[c["id"] for c in batch], documents=texts,
+                write_batch = collection.upsert if meta.get("restore_index") else collection.add
+                write_batch(ids=[c["id"] for c in batch], documents=texts,
                                embeddings=model.embed_documents([rag.embedding_text(c, model) for c in batch]),
                                metadatas=[{k:c[k] for k in ("page","section","heading","module_id","module_title","level")} for c in batch])
             indices[path.name] = rag.keyword_index(chunks)
             save(path / "keywords.json", indices[path.name])
             update(chunks=len(chunks), progress=90)
-        else:
-            chunks = read(path / "chunks.json")
 
         update(stage="Organizing source notes", progress=95)
-        knowledge = source_notes(meta, chunks)
+        knowledge = (gen.Knowledge.model_validate(read(path / "knowledge.json"))
+                     if meta.get("restore_index") and (path / "knowledge.json").exists()
+                     else source_notes(meta, chunks))
         save(path / "knowledge.json", knowledge.model_dump())
-        update(status="ready", stage="Ready", progress=100, modules=len(knowledge.modules),
+        update(status="ready", stage="Ready", progress=100, restore_index=False, modules=len(knowledge.modules),
                topics=sum(len(m.topics) for m in knowledge.modules))
     except Exception as exc:
         if not isinstance(exc, gen.GenerationError):
@@ -239,6 +250,49 @@ def archived_pdf(doc: UUID):
         meta = read(path / "meta.json")
         return FileResponse(path / "source.pdf", media_type="application/pdf", filename=meta["name"],
                             content_disposition_type="inline")
+
+
+@app.delete("/api/documents/history/{doc}")
+def permanently_delete_document(doc: UUID):
+    with lock:
+        archive = ROOT / "history" / str(doc)
+        if not (archive / "meta.json").is_file():
+            raise HTTPException(404, "Archived PDF not found.")
+        # Only the archived directory is eligible; never touch the active library.
+        try:
+            shutil.rmtree(archive)
+        except OSError as exc:
+            logging.exception("Could not permanently remove archived PDF %s", doc)
+            raise HTTPException(500, "Could not remove the archived PDF. Please retry.") from exc
+        return {"deleted": str(doc), "permanent": True}
+
+
+@app.post("/api/documents/history/{doc}/restore", status_code=202)
+def restore_document(doc: UUID):
+    with lock:
+        archive = ROOT / "history" / str(doc)
+        target = ROOT / str(doc)
+        if not (archive / "meta.json").is_file() or not (archive / "source.pdf").is_file():
+            if (target / "meta.json").is_file() and not archive.exists():
+                return dict(read(target / "meta.json"), restored=True)
+            raise HTTPException(404, "Archived PDF not found.")
+        if target.exists():
+            raise HTTPException(409, "A document with this ID is already in your library.")
+        meta = read(archive / "meta.json")
+        digest = meta.get("sha256") or hashlib.sha256((archive / "source.pdf").read_bytes()).hexdigest()
+        for file in ROOT.glob("*/meta.json"):
+            active = read(file)
+            source = file.parent / "source.pdf"
+            active_digest = active.get("sha256") or (hashlib.sha256(source.read_bytes()).hexdigest() if source.exists() else None)
+            if active_digest == digest:
+                raise HTTPException(409, "This PDF is already in your library. Its archived copy is still in History.")
+        # Move the whole directory: lessons, audio, slides and progress keep their IDs.
+        archive.rename(target)
+        meta.pop("deleted_at", None)
+        meta.update(sha256=digest, collection=str(doc), restore_index=True)
+        if not (target / "chunks.json").exists():
+            meta["chunks"] = 0
+        return dict(enqueue(target, meta), restored=True)
 
 
 @app.post("/api/documents", status_code=202)
@@ -441,6 +495,8 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
 
     def progress(update):
         with lock:
+            if update.get("recovery"):
+                state["recovering"] = True
             if update.get("draft"):
                 state["draft"] = dict(update["draft"], topic_index=plan[len(state["parts"])]["topic_index"])
             metrics = update.get("timings", {})
@@ -477,7 +533,17 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
             def retrieve(question):
                 return search(doc, Query(question=question, mode="hybrid", k=10, module_id=module_id))["hybrid"]
 
-            plan = learning.plan(module, chunks, level, retrieve)
+            plan = state.get("recovery_plan") or learning.plan(module, chunks, level, retrieve)
+            if state.get("recovery_plan"):
+                originals = {chunk["id"]: chunk for chunk in chunks}
+                for part in plan:
+                    restored = []
+                    for chunk in part["chunks"]:
+                        source = originals.get(chunk["id"])
+                        if source is None or chunk["text"] not in source["text"]:
+                            raise gen.GenerationError("The saved lesson no longer matches its PDF sources.", 422)
+                        restored.append(dict(source, text=chunk["text"]))
+                    part["chunks"] = restored
             plan = [dict(part, expanded=module.get("expanded", False)) for part in plan]
             if not plan:
                 raise gen.GenerationError("No PDF passages are available for this module.", 422)
@@ -490,6 +556,16 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
                 matched.append(saved)
             state.update(parts=matched, total=len(plan))
         index = len(state["parts"])
+        if index < len(plan) and state.get("resume_section") == index:
+            pieces = learning.split_for_recovery(plan[index])
+            if pieces:
+                pieces = [dict(piece, resume_from_limit=True) for piece in pieces]
+                plan[index:index+1] = pieces
+                state.update(recovery_plan=plan, total=len(plan))
+            else:
+                plan[index] = dict(plan[index], resume_from_limit=True)
+        if index < len(plan):
+            plan[index] = dict(plan[index], automatic_section_recovery=True)
         if index < len(plan) and job == app.state.lessons.focus:
             state.update(status="queued")
             with inference:
@@ -503,6 +579,8 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
             state.setdefault("timings", {})["generation_seconds"] = round(sum(
                 p.get("timings", {}).get("generation_seconds", 0) for p in state["parts"]),4)
             state.pop("draft", None)
+            state.pop("recovering", None)
+            state.pop("resume_section", None)
         done = len(state["parts"]) == len(plan)
         with lock:
             paused = not done and (job in lesson_prefetch or job != app.state.lessons.focus)
@@ -511,7 +589,10 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
             if done:
                 logging.info("PDF lesson completed module=%r level=%s elapsed=%s timings=%s rss_mib=%s",
                              module["title"], level, state["elapsed_seconds"], state.get("timings"), state.get("memory_rss_mib"))
-            if publish() and not done and not paused:
+            published = publish()
+            if published:
+                app.state.media.lesson_updated(doc, module_id, level, module.get("expanded", False))
+            if published and not done and not paused:
                 app.state.lessons.submit_key(job, 1, create_lesson, doc, module_id, level, version, file, module,
                                              state, plan, started)
                 continuation = True
@@ -520,13 +601,32 @@ def create_lesson(doc, module_id, level, version, file, module, state, plan=None
                 lesson_prefetch.discard(job)
                 lesson_live.pop(job, None)
     except Exception as exc:
+        if isinstance(exc, gen.GenerationError) and exc.code == "output_limit" and plan:
+            index = len(state["parts"])
+            pieces = learning.split_for_recovery(plan[index]) if index < len(plan) else []
+            if pieces:
+                pieces = [dict(piece, resume_from_limit=True) for piece in pieces]
+                plan[index:index+1] = pieces
+                state.update(status="queued", error=None, recovering=True, recovery_plan=plan, total=len(plan))
+                state.pop("draft", None)
+                state.setdefault("timings", {})["section_splits"] = state.get("timings", {}).get("section_splits", 0)+1
+                if publish():
+                    try:
+                        app.state.lessons.submit_key(job, 1, create_lesson, doc, module_id, level, version, file, module, state, plan, started)
+                        continuation = True
+                        return
+                    except RuntimeError as queue_error:
+                        exc = gen.GenerationError(str(queue_error), 503)
         if not isinstance(exc, gen.GenerationError):
             logging.exception("Lesson generation failed")
         state.update(status="failed", error=str(exc) if isinstance(exc, gen.GenerationError)
                      else "Could not generate this lesson. Try again.",
+                     error_code=getattr(exc, "code", None),
                      elapsed_seconds=round(perf_counter() - started, 2))
         state.pop("draft", None)
-        publish()
+        state.pop("recovering", None)
+        if publish():
+            app.state.media.lesson_updated(doc, module_id, level, module.get("expanded", False))
     finally:
         if not continuation and not paused:
             with lock:
@@ -546,6 +646,67 @@ def get_lesson(doc: UUID, module_id: str, level: LearningLevel, expanded: bool =
         return dict(state, cached=state["status"] == "ready", cache_hit_seconds=round(perf_counter()-started,6))
 
 
+def media_context(doc, module_id, level, expanded):
+    with lock:
+        path, module, version, file = lesson_snapshot(doc, module_id, level, expanded)
+        return path, lesson_state(module, level, version, file), (file, version)
+
+
+@app.get("/api/documents/{doc}/modules/{module_id}/media/{kind}/{level}")
+def get_media(doc: UUID, module_id: str, kind: Literal["audio", "slides"], level: LearningLevel,
+              expanded: bool = False, language: Literal["en", "te", "hi"] = "en"):
+    return app.state.media.get(doc, module_id, level, kind, expanded, language)
+
+
+@app.post("/api/documents/{doc}/modules/{module_id}/media/{kind}/{level}", status_code=202)
+def prepare_media(doc: UUID, module_id: str, kind: Literal["audio", "slides"], level: LearningLevel,
+                  expanded: bool = False, language: Literal["en", "te", "hi"] = "en", owner: UUID | None = None):
+    try:
+        return app.state.media.prepare(doc, module_id, level, kind, expanded, language, owner=owner)
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+
+@app.post("/api/documents/{doc}/modules/{module_id}/media/{kind}/{level}/pause")
+def pause_media(doc: UUID, module_id: str, kind: Literal["audio", "slides"], level: LearningLevel,
+                expanded: bool = False, language: Literal["en", "te", "hi"] = "en", owner: UUID | None = None):
+    return app.state.media.pause(doc, module_id, level, kind, expanded, language, owner=owner)
+
+
+@app.get("/api/documents/{doc}/media/{artifact}/{name}")
+def media_file(doc: UUID, artifact: str, name: str):
+    # All filenames are server-issued. Never accept paths or arbitrary exports.
+    if not re.fullmatch(r"[a-f0-9]{64}", artifact) or not re.fullmatch(r"(?:\d+\.wav|lesson\.wav|lesson\.pptx|transcript\.txt|materials\.zip)", name):
+        raise HTTPException(404, "Media file not found.")
+    with lock:
+        directory = folder(doc) / "media" / artifact
+        state = media_learning.read(directory / "manifest.json")
+        if not state:
+            raise HTTPException(404, "Media file not found.")
+        if name.endswith((".pptx", ".txt", ".zip")):
+            if state["status"] != "ready":
+                raise HTTPException(409, "Finish preparing the module before downloading.")
+            if name == "lesson.pptx" and state["kind"] != "slides" or name == "transcript.txt" and state["kind"] != "audio":
+                raise HTTPException(404, "This format is not available for this artifact.")
+            media_learning.export_artifact(directory, state, {"lesson.pptx": "pptx", "transcript.txt": "transcript", "materials.zip": "zip"}[name])
+        file = directory / name
+        if not file.exists():
+            raise HTTPException(404, "Audio is not prepared yet.")
+        return FileResponse(file, media_type="audio/wav" if name.endswith(".wav") else None,
+                            filename=name, content_disposition_type="inline" if name.endswith(".wav") else "attachment",
+                            headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@app.get("/api/documents/{doc}/illustrations/{asset}")
+def slide_illustration(doc: UUID, asset: str):
+    if not re.fullmatch(r"[a-f0-9]{64}\.png", asset):
+        raise HTTPException(404, "Illustration not found.")
+    file = folder(doc) / "media" / "illustrations" / asset
+    if not file.is_file():
+        raise HTTPException(404, "Illustration not found.")
+    return FileResponse(file, media_type="image/png", headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
 @app.get("/api/documents/{doc}/modules/{module_id}/lessons/{level}/stream")
 def stream_lesson(doc: UUID, module_id: str, level: LearningLevel, expanded: bool = False):
     get_lesson(doc, module_id, level, expanded)  # Validate before opening a successful stream.
@@ -557,6 +718,8 @@ def start_lesson(doc: UUID, module_id: str, level: LearningLevel, prefetch: bool
     with lock:
         _, module, version, file = lesson_snapshot(doc, module_id, level, expanded)
         state = lesson_state(module, level, version, file)
+        if state["status"] == "failed" and (state.get("error_code") == "output_limit" or "length limit" in (state.get("error") or "")):
+            state.update(resume_section=len(state["parts"]), recovering=True)
         if not expanded and state["status"] == "idle":
             _, full_module, full_version, full_file = lesson_snapshot(doc, module_id, level, True)
             full = lesson_state(full_module, level, full_version, full_file)
@@ -566,6 +729,7 @@ def start_lesson(doc: UUID, module_id: str, level: LearningLevel, prefetch: bool
                 save(file, state)
         job = (file, version)
         if not prefetch:
+            app.state.media.deactivate()
             lesson_prefetch.discard(job)
             app.state.lessons.prioritize(job)
         if state["status"] == "ready" or job in lesson_jobs or (prefetch and state["parts"]):
@@ -574,7 +738,7 @@ def start_lesson(doc: UUID, module_id: str, level: LearningLevel, prefetch: bool
         if prefetch:
             return state
         file.parent.mkdir(exist_ok=True)
-        state.update(status="queued", error=None)
+        state.update(status="queued", error=None, error_code=None)
         save(file, state)
         lesson_jobs.add(job)
         lesson_live[job] = state
@@ -642,10 +806,8 @@ def expand(doc: UUID, module_index: int, topic_index: int):
             return topic
         ids = set(topic["chunk_ids"])
         batch = [c for c in read(path / "chunks.json") if c["id"] in ids]
-        if not inference.acquire(blocking=False):
-            raise HTTPException(409, "Ollama is busy. Source notes are still available.")
     try:
-        result = gen.topic(batch)
+        result = queued_inference(gen.topic, batch)
         result.source_chunk_ids = [c["id"] for c in batch]
         with lock:
             folder(doc)
@@ -654,8 +816,6 @@ def expand(doc: UUID, module_index: int, topic_index: int):
         return result
     except gen.GenerationError as exc:
         raise HTTPException(exc.status, str(exc)) from exc
-    finally:
-        inference.release()
 
 
 class Query(BaseModel):
@@ -821,6 +981,17 @@ def remember_answer(key, result):
             answer_cache.popitem(last=False)
 
 
+def queued_inference(function, *args):
+    """HTTP handlers wait outside the single worker, never while holding a lock."""
+    def run():
+        with inference:
+            return function(*args)
+    try:
+        return app.state.lessons.submit_key(None, 1, run).result()
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+
 @app.post("/api/documents/{doc}/chat")
 def chat(doc: UUID, query: ChatQuery):
     key = answer_key(doc, query)
@@ -830,17 +1001,12 @@ def chat(doc: UUID, query: ChatQuery):
     evidence = chat_evidence(doc, query)
     if not evidence:
         return dict(answer="I couldn't find relevant information in this PDF.", sources=[])
-    if inference.acquire(blocking=False):
-        try:
-            result = gen.answer(query.question, evidence, [t.model_dump() for t in query.history])
-            remember_answer(key, result)
-            return result
-        except gen.GenerationError as exc:
-            reason = str(exc)
-        finally:
-            inference.release()
-    else:
-        reason = "Ollama is busy."
+    try:
+        result = queued_inference(gen.answer, query.question, evidence, [t.model_dump() for t in query.history])
+        remember_answer(key, result)
+        return result
+    except gen.GenerationError as exc:
+        reason = str(exc)
     return dict(answer="Retrieved passages only. " + reason, sources=evidence, fallback=True)
 
 
@@ -864,20 +1030,57 @@ def chat_stream(doc: UUID, query: ChatQuery):
         if not evidence:
             yield encode(dict(type="done", answer="I couldn't find relevant information in this PDF.", sources=[]))
             return
-        if not inference.acquire(blocking=False):
-            yield encode(dict(type="done", answer="Ollama is busy. Here are the matching PDF passages.",
-                              sources=evidence, fallback=True))
-            return
+        messages, cancelled = Queue(maxsize=32), Event()
+        def publish(event):
+            while not cancelled.is_set():
+                try:
+                    messages.put(event, timeout=.1)
+                    return
+                except Full:
+                    pass
+        def generate():
+            if cancelled.is_set():
+                return
+            try:
+                with inference:
+                    for event in gen.stream_answer(query.question, evidence, [t.model_dump() for t in query.history]):
+                        if cancelled.is_set():
+                            break
+                        if event["type"] == "done":
+                            remember_answer(key, {k: v for k, v in event.items() if k != "type"})
+                        publish(event)
+            except gen.GenerationError as exc:
+                publish(dict(type="done", answer="Retrieved passages only. " + str(exc), sources=evidence, fallback=True))
+            finally:
+                publish(None)
         try:
-            for event in gen.stream_answer(query.question, evidence, [t.model_dump() for t in query.history]):
-                if event["type"] == "done":
-                    remember_answer(key, {k: v for k, v in event.items() if k != "type"})
+            future = app.state.lessons.submit_key(None, 1, generate)
+        except RuntimeError as exc:
+            yield encode(dict(type="done", answer="Retrieved passages only. " + str(exc), sources=evidence, fallback=True))
+            return
+        waiting_sent = False
+        last_heartbeat = perf_counter()
+        try:
+            while True:
+                try:
+                    event = messages.get(timeout=.25)
+                except Empty:
+                    if not future.running() and not waiting_sent:
+                        yield encode(dict(type="waiting", message="Waiting for model availability"))
+                        waiting_sent = True
+                    if perf_counter() - last_heartbeat >= 1:
+                        yield encode(dict(type="heartbeat"))
+                        last_heartbeat = perf_counter()
+                    if future.done():
+                        future.result()
+                        break
+                    continue
+                if event is None:
+                    break
                 yield encode(event)
-        except gen.GenerationError as exc:
-            yield encode(dict(type="done", answer="Retrieved passages only. " + str(exc),
-                              sources=evidence, fallback=True))
         finally:
-            inference.release()
+            cancelled.set()
+            future.cancel()
 
     return StreamingResponse(events(), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

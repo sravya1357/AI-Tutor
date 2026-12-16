@@ -2,6 +2,7 @@ import json
 import os
 import re
 import time
+from collections import Counter
 from typing import Literal
 
 import httpx
@@ -70,9 +71,10 @@ class ExpertLessonPart(LessonPart):
 
 
 class GenerationError(Exception):
-    def __init__(self, message, status=502):
+    def __init__(self, message, status=502, code=None):
         super().__init__(message)
         self.status = status
+        self.code = code
 
 
 OLLAMA_CHAT = "http://127.0.0.1:11434/api/chat"
@@ -92,7 +94,7 @@ def configuration(level=None):
             "budgets": {mode: mode_budget(mode) for mode in ((level,) if level else ("easy", "intermediate", "expert"))},
             "threads": cpu_threads(), "think": False,
             "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "15m"),
-            "continuations": os.getenv("OLLAMA_MAX_CONTINUATIONS", "1"), "stream_revision": 2}
+            "continuations": os.getenv("OLLAMA_MAX_CONTINUATIONS", "1"), "stream_revision": 3}
 
 
 def cpu_threads():
@@ -112,7 +114,8 @@ def model_context():
     raise GenerationError("Set OLLAMA_NUM_CTX between 2048 and 32768.", 503)
 
 
-def request_payload(schema, task, chunks, *, max_output=None, require_full_context=False, context_limit=None, num_threads=None):
+def request_payload(schema, task, chunks, *, max_output=None, require_full_context=False, context_limit=None, num_threads=None,
+                    system_instruction=None, examples=None, repeat_penalty=None):
     model = os.getenv("OLLAMA_MODEL", "qwen3:8b").strip()
     # Restrict selection to local Qwen3 sizes, excluding remote cloud tags.
     if not re.fullmatch(r"qwen3:(?:0[.]6|1[.]7|4|8|14|30|32)b", model):
@@ -156,6 +159,8 @@ def request_payload(schema, task, chunks, *, max_output=None, require_full_conte
         f"in chunk_ids. Available keys: {', '.join(sources)}. "
         "Do not include page numbers or citation labels in prose. "
     )
+    if system_instruction is not None:
+        instructions = system_instruction
     payload = {
         "model": model, "stream": False, "think": False, "truncate": False,
         "format": output_format, "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "15m"),
@@ -170,16 +175,31 @@ def request_payload(schema, task, chunks, *, max_output=None, require_full_conte
     }
     if num_threads is not None:
         payload["options"]["num_thread"] = max(1, int(num_threads))
+    if repeat_penalty is not None:
+        payload["options"]["repeat_penalty"] = repeat_penalty
+    if examples:
+        messages = []
+        for original, example_result in examples:
+            messages += [{"role": "user", "content": original},
+                         {"role": "assistant", "content": json.dumps(example_result if isinstance(example_result, dict) else {"text": example_result, "chunk_ids": ["speech"]}, ensure_ascii=False)}]
+        payload["messages"][1:1] = messages
     return payload, timeout
 
 
-def generate(schema, task, chunks, *, timeout_seconds=None, on_progress=None, **options):
+def generate(schema, task, chunks, *, timeout_seconds=None, on_progress=None, resume_from_limit=False, split_on_limit=False, **options):
     payload, timeout = request_payload(schema, task, chunks, **options)
+    if resume_from_limit:
+        prepared = streaming_payload(payload) if on_progress is not None else payload
+        estimate = (sum(len(message["content"]) for message in prepared["messages"]) + 1)//2
+        room = payload["options"]["num_ctx"] - estimate - 128
+        if room > payload["options"]["num_predict"]:
+            payload = dict(payload, options=dict(payload["options"], num_predict=room))
     if timeout_seconds is not None:
         timeout = min(timeout, timeout_seconds)
     source_ids = payload["format"]["properties"]["chunk_ids"]["items"].get("enum", [])
     if on_progress is not None:
-        return generate_progressively(schema, payload, timeout, source_ids, on_progress)
+        return generate_progressively(schema, payload, timeout, source_ids, on_progress, split_on_limit=split_on_limit,
+                                      source_text="\n".join(chunk["text"] for chunk in chunks))
     try:
         response = httpx.post(OLLAMA_CHAT, json=payload, trust_env=False,
                               timeout=httpx.Timeout(timeout, connect=5))
@@ -220,20 +240,8 @@ def partial_field(raw, field):
         return ""
 
 
-def generate_progressively(schema, payload, timeout, source_ids, on_progress):
-    """Stream draft fields; validate the complete JSON and citations before success.
-
-    A length-limited JSON response can resume once from its assistant prefix.
-    The same wall-clock deadline covers both calls, so continuation is bounded.
-    """
-    started = time.perf_counter()
-    raw, first_token, first_text = "", None, None
-    deadline = time.monotonic() + timeout
-    try:
-        continuations = max(0, min(2, int(os.getenv("OLLAMA_MAX_CONTINUATIONS", "1"))))
-    except ValueError:
-        continuations = 1
-    fields = [f for f in schema.model_fields if f not in ("chunk_ids", "source_ids", "supplements")]
+def streaming_payload(payload):
+    """Prepare an independent streaming request with reusable evidence first."""
     payload = dict(payload, stream=True)
     # Lessons already specify the learning task and field schema. Keep the
     # repeated system prefix short so CPU prompt evaluation does less work.
@@ -249,7 +257,37 @@ def generate_progressively(schema, payload, timeout, source_ids, on_progress):
     task, separator, excerpts = payload["messages"][1]["content"].rpartition("\nExcerpts: ")
     if separator:
         payload["messages"][1]["content"] = "Excerpts: " + excerpts + "\nTask: " + task
+    return payload
+
+
+def repeats_unsupported_sentence(text, source_text):
+    """Detect repeated prose that contributes no new information, not length."""
+    normalized = re.sub(r"\s+", " ", text).strip().casefold()
+    source = re.sub(r"\s+", " ", source_text).strip().casefold()
+    counts = Counter(re.split(r"(?<=[.!?])\s+", normalized))
+    return any(count > max(2, source.count(sentence)+1) and len(sentence) >= 60
+               and len(re.findall(r"\w+", sentence)) >= 10 for sentence, count in counts.items())
+
+
+def generate_progressively(schema, payload, timeout, source_ids, on_progress, *, split_on_limit=False, source_text=""):
+    """Stream draft fields; validate the complete JSON and citations before success.
+
+    A length-limited JSON response retries with a larger output allowance.
+    Ollama restarts its JSON grammar for each call, so appending a fresh object
+    to an unfinished object cannot reliably continue it. Keep the full schema
+    and validate a complete response under the original shared deadline.
+    """
+    started = time.perf_counter()
+    raw, first_token, first_text = "", None, None
+    deadline = time.monotonic() + timeout
+    try:
+        continuations = max(0, min(2, int(os.getenv("OLLAMA_MAX_CONTINUATIONS", "1"))))
+    except ValueError:
+        continuations = 1
+    fields = [f for f in schema.model_fields if f not in ("chunk_ids", "source_ids", "supplements")]
+    payload = streaming_payload(payload)
     last_emit, previous = 0, None
+    last_check = 0
     totals = dict(output_tokens=0, prompt_tokens=0, load_seconds=0., prompt_eval_seconds=0., eval_seconds=0.)
     try:
         for attempt in range(continuations + 1):
@@ -278,6 +316,14 @@ def generate_progressively(schema, payload, timeout, source_ids, on_progress):
                     draft = {field: partial_field(raw, field) for field in fields}
                     draft = {key: value for key, value in draft.items() if value}
                     now = time.perf_counter()
+                    if now-last_check >= .25 or event.get("done"):
+                        last_check = now
+                        for field in fields+["text"]:
+                            for match in re.finditer(r'"'+re.escape(field)+r'"\s*:', raw):
+                                value = partial_field(raw[match.start():], field)
+                                if repeats_unsupported_sentence(value, source_text):
+                                    on_progress(dict(timings=dict(generation_seconds=round(now-started,4), repetition_detected=True)))
+                                    raise GenerationError("The model repeated the same explanation.", code="repetitive_output")
                     if draft and draft != previous and (now - last_emit >= .15 or event.get("done")):
                         # Drafts have no citations until final validation; never show thinking.
                         draft = {key: clean_answer(value) for key, value in draft.items()}
@@ -304,13 +350,25 @@ def generate_progressively(schema, payload, timeout, source_ids, on_progress):
                 pass
             else:
                 break
-            if attempt == continuations:
-                raise GenerationError("This section reached its length limit. Resume with a larger mode token budget.", 422)
-            # Bound the prefix too, rather than overflowing a small local context.
-            input_chars = sum(len(m["content"]) for m in payload["messages"][:-1])
-            if input_chars + len(raw) > 2 * (payload["options"]["num_ctx"] - payload["options"]["num_predict"] - 256):
-                raise GenerationError("The continuation exceeded the local context budget.", 422)
-            payload["messages"] = payload["messages"][:-1] + [{"role": "assistant", "content": "<think>\n</think>\n" + raw}]
+            if split_on_limit:
+                raise GenerationError("The explanation needs smaller source sections to finish automatically.", 422, code="output_limit")
+            # The retry keeps the original input, without the discarded draft.
+            # Prefer Ollama's actual prompt count to a conservative character
+            # estimate, reserving headroom inside the already allocated context.
+            prompt_tokens = event.get("prompt_eval_count")
+            if type(prompt_tokens) is not int or prompt_tokens <= 0:
+                prompt_tokens = (sum(len(m["content"]) for m in payload["messages"]) + 1)//2
+            available = payload["options"]["num_ctx"] - prompt_tokens - 128
+            current = payload["options"]["num_predict"]
+            if attempt == continuations or available <= current:
+                raise GenerationError("The explanation needs smaller source sections to finish automatically.", 422, code="output_limit")
+            # One recovery should have enough room to finish, rather than
+            # repeatedly paying to generate the same 350/700-token prefix.
+            expanded = available
+            on_progress(dict(recovery=True, timings=dict(totals, continuations=attempt+1,
+                             generation_seconds=round(time.perf_counter()-started, 4))))
+            payload = dict(payload, options=dict(payload["options"], num_predict=expanded))
+            raw, previous = "", None
         result = schema.model_validate_json(raw)
     except httpx.TimeoutException as exc:
         raise GenerationError("Local Qwen generation timed out.", 504) from exc

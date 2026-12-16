@@ -1,0 +1,13 @@
+{
+  "methodology": "Isolated real saved lesson; worker deliberately occupied for 0.5 seconds, no live Qwen or search. Measures unnecessary slide queue dependency.",
+  "before": {
+    "initial_status": "queued",
+    "visible_deck_seconds": 0.5041,
+    "slides": 9
+  },
+  "after": {
+    "initial_status": "ready",
+    "visible_deck_seconds": 0.0035,
+    "slides": 9
+  }
+}

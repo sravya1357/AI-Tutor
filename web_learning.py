@@ -30,6 +30,9 @@ import generation as gen
 import pipeline as rag
 
 REVISION = 16
+# Keep currently cached searches reusable when explanation prompts change.
+# Increment this separately when retrieval or ranking behavior changes.
+EVIDENCE_REVISION = 16
 FOCUS = {
     "easy": "clear beginner explanation, simple analogy, everyday example or real-world scenario",
     "intermediate": "detailed explanation, worked example, practical implementation and application",
@@ -470,7 +473,7 @@ def retrieve(module, level, progress, chunks=(), refresh=False):
     # Deliberately exclude the mode and regeneration flag from this key.
     # Regenerate refreshes local Qwen text while keeping valid paid-search evidence.
     content_hash=hashlib.sha256(json.dumps([c["text"] for c in chunks]).encode()).hexdigest()
-    key=(REVISION,query,content_hash,os.getenv("WEB_MIN_SIMILARITY"),os.getenv("WEB_MIN_KEYWORD_OVERLAP"),os.getenv("TAVILY_MIN_SCORE"),os.getenv("TAVILY_MAX_RESULTS"))
+    key=(EVIDENCE_REVISION,query,content_hash,os.getenv("WEB_MIN_SIMILARITY"),os.getenv("WEB_MIN_KEYWORD_OVERLAP"),os.getenv("TAVILY_MIN_SCORE"),os.getenv("TAVILY_MAX_RESULTS"))
     cached=_search_cache.get(key)
     if cached and valid_evidence(cached.get("sources"),profile):
         return dict(cached,cached=True,credits_consumed=0,
@@ -507,7 +510,7 @@ def retrieve(module, level, progress, chunks=(), refresh=False):
     credits=usage.get("credits") if isinstance(usage,dict) else None
     result=dict(provider="tavily",query=query,queries=[query],profile=profile,sources=ranked,warnings=[],cached=False,
                 credits_consumed=credits if isinstance(credits,(int,float)) and np.isfinite(credits) else None,
-                timings={name:round(value,4) for name,value in timings.items()},revision=REVISION)
+                timings={name:round(value,4) for name,value in timings.items()},revision=EVIDENCE_REVISION)
     _search_cache.put(key,result,setting("WEB_SEARCH_CACHE_TTL",3600,30,86400))
     return result
 

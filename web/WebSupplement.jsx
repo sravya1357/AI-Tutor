@@ -18,12 +18,12 @@ function hasEvidence(result) {
 
 const progressText = {
   queued: "Waiting for model availability",
-  searching: "Searching educational sources…",
-  preparing: "Preparing Tavily evidence…",
-  ranking: "Selecting relevant evidence…",
+  searching: "Finding more information…",
+  preparing: "Preparing information…",
+  ranking: "Preparing information…",
   waiting: "Waiting for model availability",
   cancelling: "Cancelling web request…",
-  generating: "Writing a supplement from the PDF context and web evidence…",
+  generating: "Preparing your explanation…",
 };
 const sectionLabels = {
   topic_explanation: "Topic explanation",
@@ -47,7 +47,7 @@ export default function WebSupplement({ modulePath, level, api }) {
     function receive(response) {
       if (ignore) return;
       if (["ready", "partial"].includes(response.status) && !hasEvidence(response)) {
-        setResult({ status: "error", message: "No validated supporting evidence was returned. Please retry. Your PDF lesson is available above." });
+        setResult({ status: "error", message: "More information could not be prepared. Please retry." });
         return;
       }
       setResult(response);
@@ -109,65 +109,33 @@ export default function WebSupplement({ modulePath, level, api }) {
   return (
     <section className="web-supplement" aria-label="More information from the web" aria-busy={loading}>
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <h3>More information from the web</h3>
+        <h3>More information</h3>
         <div className="flex gap-3">
-        {expanded && previous && <button type="button" className="link" onClick={concise}>Concise explanation</button>}
+        {expanded && previous && <button type="button" className="link" onClick={concise}>Main explanation</button>}
         {ready && !expanded && <button type="button" className="link" onClick={moreDetail}>More detail</button>}
         <button type="button" className="primary" disabled={loading || !retryReady} onClick={request}>
           {loading ? "Loading…" : failed ? "Retry" : ready ? "Regenerate" : "More Information"}
         </button>
         </div>
       </div>
-      {result.status === "idle" && <p>Get a clear topic explanation, an everyday example, and a practical real-world application.</p>}
-      {loading && <p role="status">{progressText[result.status]} Your PDF lesson is available above.</p>}
+      {loading && <p role="status">{progressText[result.status]}</p>}
       {loading && result.draft && <div aria-live="polite">
-        <small>Generating · Draft pending evidence validation</small>
         {Object.entries(sectionLabels).map(([kind, label]) => result.draft[kind] && (
           <div key={kind}><h4>{label}</h4><p>{result.draft[kind]}</p></div>
         ))}
       </div>}
-      {failed && <p role="alert">{result.message} {!retryReady && "Please wait a few seconds before retrying."}</p>}
+      {failed && <p role="alert">More information is unavailable right now. Please retry. {!retryReady && "Please wait a few seconds before retrying."}</p>}
       {!ready && previous && <div>
-        <small>Your concise explanation</small>
-        {previous.sections.map((section) => <div key={section.kind}><h4>{sectionLabels[section.kind]}</h4><p>{section.text}</p>
-          {section.citations.map((citation) => {
-            const source = previous.sources.find((item) => item.id === citation.source_id);
-            return source && <a key={source.id} className="link" href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>;
-          })}
+        {previous.sections.map((section) => <div key={section.kind}><h4>{sectionLabels[section.kind]}</h4><p className="whitespace-pre-wrap">{section.text}</p>
         </div>)}
       </div>}
       {ready && <>
-        {result.status === "partial" && <p role="status">Some sources were unavailable. This supplement uses the evidence listed below.</p>}
-        {result.warnings?.map((warning) => <p key={warning}>{warning}</p>)}
         {result.sections.map((section, index) => (
           <div key={index} className="my-3">
             <h4>{sectionLabels[section.kind]}</h4>
             <p className="whitespace-pre-wrap">{section.text}</p>
-            <div className="flex flex-wrap gap-3" aria-label="Sources for this explanation">
-              {section.citations.map((citation) => {
-                const source = result.sources.find((item) => item?.id === citation.source_id);
-                if (!source || !/^https?:\/\//i.test(source.url)) return null;
-                return <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer" className="link">
-                  {source.title}
-                </a>;
-              })}
-            </div>
-            <details open>
-              <summary>Supporting evidence</summary>
-              {section.citations.map((citation) => (
-                <blockquote key={citation.source_id} className="my-2">{citation.quote}</blockquote>
-              ))}
-            </details>
           </div>
         ))}
-        <small>{result.cached ? "Saved supplement · Original timings" : "Tavily supplement"} · {result.elapsed_seconds}s total</small>
-        <p><small>{result.evidence_cached ? "Reused web evidence. No new Tavily search." : "New Tavily evidence."} Regenerate reuses valid evidence while refreshing the explanation.</small></p>
-        {result.timings && <dl className="flex flex-wrap gap-4 my-2" aria-label="Web supplement latency">
-          {[["search_seconds", "Search"], ["preparation_seconds", "Evidence preparation"], ["ranking_seconds", "Ranking"],
-            ["model_wait_seconds", "Model wait"], ["first_text_seconds", "First text"], ["generation_seconds", "Generation"]].map(([key, label]) => (
-              <div key={key}><dt>{label}</dt><dd>{Number(result.timings[key] || 0).toFixed(2)}s</dd></div>
-            ))}
-        </dl>}
       </>}
     </section>
   );

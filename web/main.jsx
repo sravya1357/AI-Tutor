@@ -18,19 +18,22 @@ import {
   ChevronRight,
   ChevronDown,
   History,
+  X,
 } from "lucide-react";
 import "./style.css";
 import Evaluation from "./Evaluation";
-import ModuleLesson, { KnowledgeTree, ModuleList } from "./Learning";
+import ModuleLesson, { ModuleList } from "./Learning";
+import MediaLesson from "./MediaLesson";
 import { PDFPageViewer } from "./PDFPageViewer";
 
 const base = "/api/documents";
 const tabs = ["Dashboard", "Knowledge", "AI Tutor", "Retrieval Explorer", "Evaluation", "History"];
 const metrics = [FileText, Layers, Bookmark];
-async function api(path = "", body, method = body ? "POST" : "GET") {
+async function api(path = "", body, method = body ? "POST" : "GET", signal) {
   const form = body instanceof FormData;
   const response = await fetch(base + path, {
     method,
+    signal,
     headers: form ? {} : { "Content-Type": "application/json" },
     body: form ? body : JSON.stringify(body),
   });
@@ -91,6 +94,10 @@ function App() {
     [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [moduleId, setModuleId] = useState("");
+  const [format, setFormat] = useState("text");
+  const [level, setLevel] = useState("easy");
+  const [expanded, setExpanded] = useState({});
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const input = useRef(),
     version = useRef(0);
   async function refresh() {
@@ -117,6 +124,8 @@ function App() {
     setNotice("");
     try {
       const row = await api(path, body, method);
+      if (row.permanent) setNotice("PDF permanently removed from History.");
+      if (row.restored) setNotice("PDF restored. Saved lessons are kept; its search index is being prepared.");
       if (row.duplicate) setNotice("This PDF is already in your library. Its existing index has been reused.");
       if (row.id) {
         select(row.id);
@@ -129,6 +138,12 @@ function App() {
       setPending(false);
     }
   }
+  function removeHistory(doc) {
+    if (pending) return;
+    if (window.confirm(`Permanently delete "${doc.name}" and its saved lessons, audio and slides? This cannot be undone.`)) {
+      run("/history/" + doc.id, undefined, "DELETE");
+    }
+  }
   function upload(file) {
     if (!file || pending) return;
     const form = new FormData();
@@ -137,11 +152,23 @@ function App() {
   }
   const list = docs || [],
     current = list.find((d) => d.id === id) || list[0];
-  function openKnowledge(docId, nextModule = "") {
+  function openKnowledge(docId, nextModule = "", nextFormat = "text") {
     select(docId);
+    setFormat(nextFormat);
+    setKnowledgeOpen(true);
     setModuleId(nextModule);
+    setLevel("easy");
+    setExpanded({});
     go(1);
   }
+  useEffect(() => {
+    if (docs && id && !docs.some((doc) => doc.id === id)) {
+      select(docs[0]?.id || "");
+      setModuleId("");
+      setLevel("easy");
+      setExpanded({});
+    }
+  }, [docs, id]);
   const add = (
     <button
       className="primary"
@@ -162,18 +189,28 @@ function App() {
           <button className={tab === 0 ? "active" : ""} onClick={() => go(0)}>
             <LayoutDashboard size={19} /> Dashboard
           </button>
-          <button className={tab === 1 ? "active" : ""} onClick={() => go(1)}>
+          <button className={tab === 1 ? "active" : ""}
+            aria-expanded={knowledgeOpen} aria-controls="knowledge-navigation" onClick={() => {
+              setKnowledgeOpen((open) => !open);
+              setModuleId("");
+              go(1);
+            }}>
             <LibraryBig size={19} /> Knowledge
+            <ChevronRight size={14} className={knowledgeOpen ? "rotate-90 ml-auto" : "ml-auto"} />
           </button>
-          <KnowledgeTree documents={list} activeDoc={tab === 1 ? current?.id : undefined}
-            openDocument={openKnowledge} />
+          {knowledgeOpen && <div id="knowledge-navigation">
+            <div className="knowledge-formats" role="group" aria-label="Learning format">
+              {[["text", "Text"], ["audio", "Audio"], ["slides", "Slide presentations"]].map(([key, label]) => (
+                <button key={key} className={tab === 1 && format === key ? "format-group active" : "format-group"}
+                  aria-pressed={format === key} onClick={() => { setFormat(key); go(1); }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>}
           <button className={tab === 5 ? "history-nav active" : "history-nav"} onClick={() => go(5)}>
             <History size={19} /> History
           </button>
-          {history.map((doc) => <a key={doc.id} className="history-pdf" title={doc.name}
-            href={base + "/history/" + doc.id + "/pdf"} target="_blank" rel="noopener noreferrer">
-            <FileText size={14} /><span>{doc.name}</span>
-          </a>)}
           <button className={tab === 2 ? "active" : ""} onClick={() => go(2)}>
             <MessagesSquare size={19} /> AI Tutor
           </button>
@@ -225,6 +262,12 @@ function App() {
                 >
                   Open PDF <ArrowUpRight size={16} />
                 </button>
+                <button className="link" disabled={pending}
+                  onClick={() => run("/history/" + doc.id + "/restore", undefined, "POST")}>
+                  {pending ? "Working…" : "Restore PDF"}
+                </button>
+                <button className="history-remove" title="Permanently delete PDF" aria-label={`Permanently delete ${doc.name}`}
+                  disabled={pending} onClick={() => removeHistory(doc)}><X size={18} /></button>
               </article>
             ))}
           </>
@@ -232,7 +275,6 @@ function App() {
           <>
             {list.some((d) => d.chunks) && <div className="flex flex-wrap gap-4 my-3" aria-label="Document tools">
               <button className="link" onClick={() => go(3)}><ScanSearch size={17} /> Retrieval Explorer</button>
-              <button className="link" onClick={() => go(4)}>Evaluation</button>
             </div>}
             <div className="grid grid-cols-2 xl:grid-cols-3 gap-4 my-7">
               {["Documents", "Modules", "Topics"].map((label, i) => {
@@ -364,10 +406,15 @@ function App() {
             ) : tab === 4 ? (
               <Evaluation key={current.id} id={current.id} />
             ) : tab === 1 ? (
-              moduleId ? <ModuleLesson key={current.id + ":" + moduleId} id={current.id}
-                moduleId={moduleId} api={api} sourceNotes={() => setModuleId("")} /> :
-                <ModuleList key={current.id} id={current.id} name={current.name}
-                  api={api} openModule={(next) => setModuleId(next)} />
+              moduleId ? format === "text" ? <ModuleLesson key={current.id + ":" + moduleId} id={current.id}
+                moduleId={moduleId} api={api} level={level} setLevel={setLevel}
+                expanded={expanded} setExpanded={setExpanded} sourceNotes={() => setModuleId("")} /> :
+                <MediaLesson key={current.id + ":" + moduleId + ":" + format} id={current.id}
+                  moduleId={moduleId} api={api} format={format} level={level} setLevel={setLevel}
+                  expanded={!!expanded[level]} setExpanded={() => setExpanded((old) => ({ ...old, [level]: !old[level] }))}
+                  sourceNotes={() => setModuleId("")} openModule={(next) => setModuleId(next)} /> :
+                <ModuleList key={current.id} id={current.id} name={current.name} format={format}
+                  api={api} openModule={(next) => { setModuleId(next); setLevel("easy"); setExpanded({}); }} />
             ) : (
               <Questions
                 key={current.id + tab}
@@ -541,6 +588,8 @@ function Questions({ id, chat }) {
             update({ sources: event.sources });
             status(event.cached ? "Loading saved answer..." :
               "PDF matches found in " + event.retrieval_seconds.toFixed(2) + "s. Preparing answer...");
+          } else if (event.type === "waiting") {
+            status(event.message);
           } else if (event.type === "answer") {
             update({ answer: event.answer });
             status("Writing answer...");

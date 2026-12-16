@@ -1,0 +1,132 @@
+{
+  "methodology": "Real local Qwen3 with think:false and installed Piper voices; isolated two-sentence Union-Find lesson, English Easy / Telugu Intermediate / Hindi Expert. No translation, search or replacement PDF generation. One fresh run per language; twenty saved-cache reads. RSS sampled every 0.2s; Ollama RSS sums its processes and can double-count shared pages. No human pronunciation or bilingual semantic review.",
+  "languages": {
+    "en": {
+      "voice_probe_seconds": 0.9417,
+      "voice": "data/voices/en_IN-navgurukul.onnx",
+      "voice_probe": "nonempty_valid_wav",
+      "status": "ready",
+      "difficulty": "easy",
+      "first_playable_seconds": 5.7163,
+      "total_seconds": 6.0024,
+      "llm_calls": 1,
+      "error": null,
+      "timings": {
+        "queue_seconds": 0.001,
+        "first_audio_seconds": 5.7062,
+        "processing_seconds": 5.9899,
+        "elapsed_seconds": 5.9928
+      },
+      "script": [
+        "Find follows parent pointers to the root.",
+        "Path compression redirects visited nodes to the root."
+      ],
+      "audio_seconds": 6.466757369614513,
+      "segments": [
+        {
+          "script_seconds": 5.4396,
+          "script_cache_hit": false,
+          "synthesis_seconds": 0.2652
+        },
+        {
+          "script_seconds": 0.0,
+          "script_cache_hit": true,
+          "synthesis_seconds": 0.2837
+        }
+      ],
+      "cache_p95_ms": 0.685,
+      "cache_llm_calls": 0
+    },
+    "te": {
+      "voice_probe_seconds": 0.4812,
+      "voice": "data/voices/te_IN-maya-medium.onnx",
+      "voice_probe": "nonempty_valid_wav",
+      "status": "failed",
+      "difficulty": "intermediate",
+      "first_playable_seconds": null,
+      "total_seconds": 30.712,
+      "llm_calls": 1,
+      "error": "Narration omitted technical terminology or notation.",
+      "timings": {
+        "queue_seconds": 0.0005
+      },
+      "script": [
+        null,
+        null
+      ],
+      "last_raw_model_output": {
+        "segments": [
+          {
+            "id": "0",
+            "text": "Find పసిగడుతుంది కలిన పార్టీలో వచ్చిన రెండు నియమాలను గుర్తిస్తుంది. అంటే పార్టీలో వచ్చిన రెండు నియమాలను గుర్తిస్తుంది."
+          },
+          {
+            "id": "1",
+            "text": "Path compression ప్రవహణ విధానం అనేక నియమాలను గుర్తిస్తుంది. అంటే ప్రవహణ విధానం అనేక నియమాలను గుర్తిస్తుంది."
+          }
+        ],
+        "chunk_ids": [
+          "0",
+          "1"
+        ]
+      }
+    },
+    "hi": {
+      "voice_probe_seconds": 0.4797,
+      "voice": "data/voices/hi_IN-rohan-medium.onnx",
+      "voice_probe": "nonempty_valid_wav",
+      "status": "ready",
+      "difficulty": "expert",
+      "first_playable_seconds": 11.9857,
+      "total_seconds": 12.3512,
+      "llm_calls": 1,
+      "error": null,
+      "timings": {
+        "queue_seconds": 0.0006,
+        "first_audio_seconds": 11.9629,
+        "processing_seconds": 12.3473,
+        "elapsed_seconds": 12.3497
+      },
+      "script": [
+        "Find द्वारा parent pointers के माध्यम से root पहुंचाई जाती है।",
+        "Path compression द्वारा visited nodes को root में रखा जाता है।"
+      ],
+      "audio_seconds": 9.485351473922902,
+      "segments": [
+        {
+          "script_seconds": 11.4969,
+          "script_cache_hit": false,
+          "synthesis_seconds": 0.4651
+        },
+        {
+          "script_seconds": 0.0001,
+          "script_cache_hit": true,
+          "synthesis_seconds": 0.3838
+        }
+      ],
+      "cache_p95_ms": 0.748,
+      "cache_llm_calls": 0
+    }
+  },
+  "memory": {
+    "python_peak_rss_mib": 267.2,
+    "ollama_processes_peak_rss_mib": 23.0,
+    "system_peak_used_mib": 6411.4,
+    "limitation": "Visible Ollama process RSS may exclude the model runner; system usage includes unrelated processes. RSS is not a complete deployment RAM measurement.",
+    "ollama_api_loaded_models": [
+      {
+        "name": "qwen3:1.7b",
+        "size": 1886629395,
+        "size_vram": 0,
+        "context_length": 4096
+      }
+    ]
+  },
+  "validation_limitations": [
+    "A valid writing system, source IDs, numbers and terminology do not prove semantic equivalence or natural teaching quality.",
+    "Telugu generation failed technical-grounding validation with the installed Qwen3 1.7B; the failed script was not cached or synthesized.",
+    "Hindi passed automated validation but phrasing remains awkward; no bilingual human review or listening pronunciation review was performed.",
+    "Fresh English narration now uses Qwen instead of the previous direct readout; no claim is made that cold English preparation is faster.",
+    "The fixture has two sentences; whole-module and all difficulty/language combinations were not measured against the real model."
+  ]
+}

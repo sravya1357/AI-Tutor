@@ -1,3 +1,5 @@
+Historical measurements: this report describes the earlier short-answer configuration. It has been superseded by completeness-first prompts without numeric word or sentence caps. See [prefix_latency_report.md](prefix_latency_report.md) for the processing optimization that preserves identical answer text.
+
 The follow-up reduces the amount Qwen3 generates on the first click. All three PDF modes now start with a concise explanation; **More detail** requests the previous full treatment only when clicked. Both use the same PDF sources, stream progressively, retain citations and have separate persistent caches. Existing valid full explanations can satisfy a first concise request immediately. Web detail reuses the same Tavily evidence. A failed detail request leaves the concise result available.
 
 Measured locally on the i3-1115G4 with Qwen3 1.7B and two CPU threads:

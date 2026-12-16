@@ -1,0 +1,14 @@
+{
+  "methodology": "Twenty prepared-format switches per format in a local browser; isolated fixture PDF/Qwen lessons with real English Piper. Audio measures click to automatic playback time advancing; slides measure click to visible deck. A synthesis gate verifies playback before completion and pause during underrun. This is not a production whole-module latency guarantee.",
+  "runs": 20,
+  "p95_ms": {
+    "slides": 74,
+    "audio": 108
+  },
+  "preloaded_sentence_handoff_ms": 6,
+  "section_streaming": {
+    "playback_before_lesson_complete": true,
+    "append_without_restart": true,
+    "automatic_resume_between_sections": true
+  }
+}

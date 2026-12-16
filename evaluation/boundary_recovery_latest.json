@@ -1,0 +1,20 @@
+{
+  "complete_answer_preserved": true,
+  "citations": [
+    "c1"
+  ],
+  "initial_allowance": 64,
+  "recovery_attempts": 1,
+  "timings": {
+    "first_token_seconds": 0.15562819600017974,
+    "first_text_seconds": 0.7039528730001621,
+    "generation_seconds": 11.4512,
+    "continuations": 1,
+    "output_tokens": 138,
+    "prompt_tokens": 304,
+    "load_seconds": 0.0022,
+    "prompt_eval_seconds": 0.1941,
+    "eval_seconds": 11.1791
+  },
+  "note": "Deliberately small test-only initial allowance forces boundary recovery. Production mode allowances are unchanged; response content is validated against the exact full supported answer."
+}

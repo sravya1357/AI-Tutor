@@ -629,10 +629,13 @@ def test_evidence_persists_across_restart_and_all_modes_without_search(monkeypat
     monkeypatch.setattr(w, "_search_cache", w.TTLCache(directory=directory))
     first = w.retrieve(MODULE, "easy", lambda _: None, [dict(text=TEXT)])
     assert not first["cached"]
+    # A wording/generation revision must not spend another search credit.
+    monkeypatch.setattr(w, "REVISION", w.REVISION + 1)
     for level in ("easy", "intermediate", "expert"):
         monkeypatch.setattr(w, "_search_cache", w.TTLCache(directory=directory))
         result = w.retrieve(MODULE, level, lambda _: None, [dict(text=TEXT)])
         assert result["cached"] and result["credits_consumed"] == 0
+        assert result["revision"] == w.EVIDENCE_REVISION
     assert len(calls) == 1
 
 
