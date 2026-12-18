@@ -4,6 +4,7 @@ import json
 import math
 import os
 import re
+import shutil
 import time
 import wave
 import zipfile
@@ -101,11 +102,38 @@ class TeachingScript(BaseModel):
     chunk_ids: list[str] = Field(min_length=1)
 
 
-def audio_configuration(level):
-    return dict(revision=AUDIO_SCRIPT_REVISION, generation=gen.configuration(level),
+def audio_configuration(level, language="en"):
+    backend = os.getenv("AUDIO_TRANSLATION_BACKEND", "qwen")
+    if backend not in {"qwen", "indictrans"}:
+        raise ValueError("AUDIO_TRANSLATION_BACKEND must be qwen or indictrans.")
+    if language in {"hi", "te"} and backend == "indictrans":
+        from audio_translation import configuration
+        return dict(revision=AUDIO_SCRIPT_REVISION, backend="indictrans", translation=configuration(),
+                    batch_characters=1200)
+    return dict(revision=AUDIO_SCRIPT_REVISION, **({"backend": "source-reading-v1"} if language == "en" else {}), generation=gen.configuration(level),
                 batch_characters=max(400, min(2200, int(os.getenv("AUDIO_SCRIPT_BATCH_CHARACTERS", "1200")))),
                 output_tokens=max(256, min(2048, int(os.getenv("AUDIO_SCRIPT_OUTPUT_TOKENS", "1200")))),
                 timeout_seconds=max(1, int(os.getenv("AUDIO_SCRIPT_TIMEOUT_SECONDS", "120"))))
+
+
+def script_cache(directory, doc, module, level, expanded, language, state, batch):
+    """A script depends on its source and generator, independently of the voice."""
+    context = dict(document=str(doc), module=module, level=level, expanded=expanded,
+                   language=language, source_version=state["source_version"], title=state["title"],
+                   configuration=audio_configuration(level, language))
+    source_hash = digest([{k: item[k] for k in ("id", "text", "heading", "sources")} for item in batch])
+    key = digest(["audio-script-v1", context, source_hash])
+    return directory.parent / "scripts" / (key + ".json"), context, source_hash
+
+
+def cached_script(path, batch, language, source_hash, context=None):
+    cached = read(path)
+    if cached.get("source_hash") != source_hash or (context is not None and cached.get("context") != context):
+        return None
+    try:
+        return validate_script(TeachingScript.model_validate(cached["script"]), batch, language)
+    except (KeyError, ValueError, TypeError):
+        return None
 
 
 def lesson_sections(lesson):
@@ -137,10 +165,22 @@ def sentences(text):
             yield item
 
 
+def narration_text(text):
+    """Remove display markup, retaining its readable content and code/operators."""
+    text = re.sub(r"(?m)^\s*```[^\n`]*\n?|```", "", text)
+    text = re.sub(r"!?\[([^]\n]+)\]\(https?://[^\s)]+\)", r"\1", text)
+    text = re.sub(r"https?://[^\s<>]+", "", text)
+    text = re.sub(r"(?m)^\s*(?:#{1,6}\s+|>\s*|[-+*]\s+)", "", text)
+    for marker in (r"\*\*", "__", r"\*", "_"):
+        text = re.sub(r"(?<!\w)" + marker + r"(\S(?:[^\n]*?\S)?)" + marker + r"(?!\w)", r"\1", text)
+    text = re.sub(r"`([^`\n]+)`", r"\1", text)
+    return re.sub(r"[ \t]+", " ", text).strip()
+
+
 def transcript(lesson):
     result = []
     for heading, text, sources in lesson_sections(lesson):
-        for sentence in sentences(text):
+        for sentence in sentences(narration_text(text)):
             result.append(Sentence(id=str(len(result)), text=sentence, heading=heading, sources=sources).model_dump())
     if not result:
         raise ValueError("The saved lesson contains no readable text.")
@@ -243,7 +283,9 @@ def spoken_text(text):
 def script_terms(text):
     """Literal notation and named technical anchors must survive speech adaptation."""
     terms = re.findall(
-        r"`[^`]+`|\bO\([^)]*\)|\b[A-Z]{2,}\b|\b(?:Union-Find|[Pp]ath compression|union by rank|parent pointers?|representative root|root|amortized|Find|Union)\b", text)
+        r"`[^`]+`|\bO\([^)]*\)|\b[A-Z][A-Z0-9]{1,}s?\b|\b(?:Union-Find|[Pp]ath compression|union by rank|parent pointers?|representative root|root|amortized|Find|Union)\b", text)
+    from audio_translation import ARITHMETIC_PATTERN
+    terms += [m[0] for m in re.finditer(ARITHMETIC_PATTERN, text)]
     # Retain the named subject outside algorithm lessons too (e.g. cabinet secretary).
     subject = re.match(r"(?i)^(?:the|a|an)\s+([a-z][a-z -]{1,55}?)\s+(?:is|are|oversees|convenes|provides|represents|uses|plays|has|have)\b", text.strip())
     if subject and len(subject[1].split()) <= 5:
@@ -281,11 +323,14 @@ def validate_script(result, batch, language):
     pattern = {"te": r"[\u0c00-\u0c7f]", "hi": r"[\u0900-\u097f]"}.get(language)
     seen_clauses = set()
     for segment, source in zip(result.segments, batch):
-        text = segment.text.strip()
+        text = narration_text(segment.text)
+        segment.text = text
+        from audio_translation import literal_only
+        literal = text.strip("` ") == source["text"].strip("` ") and literal_only(source["text"], script_terms(source["text"]))
         if re.search(r"<think|https?://|TERM_\d+_X", text, re.I) or re.search(r"```|^\s*[#*] ", text):
             raise ValueError("Narration contains non-spoken output.")
         letters = sum(c.isalpha() for c in text)
-        if not letters:
+        if not letters and not literal:
             raise ValueError("Narration contains no spoken explanation.")
         native_name = {"te": "TELUGU", "hi": "DEVANAGARI"}.get(language)
         for character in text:
@@ -295,7 +340,7 @@ def validate_script(result, batch, language):
             if "LATIN" not in name and not (native_name and native_name in name) and not ("GREEK" in name and character in source["text"]):
                 raise NarrationLanguageError("Narration used an unexpected writing system.")
         native = sum(c.isalpha() and bool(re.fullmatch(pattern, c)) for c in text) if pattern else 0
-        if (pattern and (native < 4 or native / letters < .15)) or (language == "en" and re.search(r"[\u0900-\u097f\u0c00-\u0c7f]", text)):
+        if (pattern and not literal and (native < 4 or native / letters < .15)) or (language == "en" and re.search(r"[\u0900-\u097f\u0c00-\u0c7f]", text)):
             raise NarrationLanguageError("The local model returned a segment outside the selected audio language. Your Text lesson is still available.")
         if language == "te" and re.search(r"[\u0900-\u097f]", text) or language == "hi" and re.search(r"[\u0c00-\u0c7f]", text):
             raise NarrationLanguageError("Narration mixed unsupported writing systems.")
@@ -303,7 +348,7 @@ def validate_script(result, batch, language):
             raise ValueError("Narration changed numerical facts.")
         if any(not preserves_term(term, text, language) for term in script_terms(source["text"])):
             raise ValueError("Narration omitted technical terminology or notation.")
-        clauses = [c.strip().casefold() for c in re.split(r"[.!?।]+", text) if len(c.split()) >= 7 and len(c.strip()) >= 40]
+        clauses = [c.strip().casefold() for c in re.split(r"[.!?।]+", text) if len(c.split()) >= 4 and len(c.strip()) >= 35]
         source_lower = source["text"].casefold()
         for clause in clauses:
             if clause in seen_clauses and clause not in source_lower:
@@ -317,6 +362,12 @@ def validate_script(result, batch, language):
 
 def teaching_script(batch, language, level, title):
     """One direct grounded narration request; no translation or back-translation."""
+    if language == "en":
+        # The saved lesson is already English teaching content. Reading it directly
+        # preserves sentence IDs and facts without another lossy model rewrite.
+        return validate_script(TeachingScript(
+            segments=[NarrationSegment(id=s["id"], text=s["text"]) for s in batch],
+            chunk_ids=[s["id"] for s in batch]), batch, language)
     target = {"en": "English", "te": "Telugu (తెలుగు)", "hi": "Hindi (हिन्दी)"}[language]
     style = {"easy": "Explain simply and warmly to a beginner; connect the ideas clearly.",
              "intermediate": "Explain the mechanism and practical meaning clearly, retaining the supplied worked details.",
@@ -455,11 +506,26 @@ def wav_duration(path):
         return audio.getnframes() / audio.getframerate()
 
 
+def speech_cache(directory, text, language, voice_identity):
+    key = digest(["speech-wav-v1", spoken_text(text), language, voice_identity])
+    return directory.parent / "speech" / (key + ".wav")
+
+
+def link_audio(source, target):
+    """Immutable WAVs share storage where supported; copies are the fallback."""
+    target.unlink(missing_ok=True)
+    try:
+        os.link(source, target)
+    except OSError:
+        shutil.copyfile(source, target)
+
+
 class MediaLessons:
     def __init__(self, queue, inference, context, prepare_lesson, lock):
         self.queue, self.inference, self.context = queue, inference, context
         self.prepare_lesson, self.lock = prepare_lesson, lock
         self.speech = PiperSpeech()
+        self.translator = None
         self.jobs = set()
         self.closed = False
         self.focus_id = None
@@ -491,13 +557,13 @@ class MediaLessons:
         if kind == "slides":
             config.append(["grouped-slides", SLIDE_CONTENT_REVISION])
         if kind == "audio":
-            config += [language, self.speech.identity(language), audio_configuration(level)]
+            config += [language, self.speech.identity(language), audio_configuration(level, language)]
         artifact = digest(config)
         sections = [digest(part) for part in content["parts"]]
         cache_key = None
         if kind == "audio":
             cache_key = digest(["audio-sections-v2", REVISION, str(doc), module, level, expanded,
-                                lesson["version"], language, self.speech.identity(language), audio_configuration(level)])
+                                lesson["version"], language, self.speech.identity(language), audio_configuration(level, language)])
             pointer = read(root / "media" / f"audio-{cache_key}.json").get("id", "")
             if re.fullmatch(r"[a-f0-9]{64}", pointer):
                 previous = read(root / "media" / pointer / "manifest.json")
@@ -698,31 +764,41 @@ class MediaLessons:
                         start = state["sentences"].index(todo)
                         batch, size = [], 0
                         for item in state["sentences"][start:]:
-                            if batch and (item["heading"] != todo["heading"] or len(batch) >= (3 if language == "en" else 1) or size + len(item["text"]) > audio_configuration(level)["batch_characters"]):
+                            if batch and (item["heading"] != todo["heading"] or len(batch) >= (3 if language == "en" else 1) or size + len(item["text"]) > audio_configuration(level, language)["batch_characters"]):
                                 break
                             batch.append(item); size += len(item["text"])
                         script_path = directory / ("script-" + todo["id"] + ".json")
+                        shared_script, script_context, source_hash = script_cache(
+                            directory, doc, module, level, expanded, language, state, batch)
                         # All segments from earlier validated batches are reusable on retry.
                         speech = todo.get("spoken_text")
                         script_cache_hit = bool(speech)
                         if not speech:
-                            cached = read(script_path)
-                            result = None
-                            if cached.get("source_hash") == digest([{k: item[k] for k in ("id", "text", "heading", "sources")} for item in batch]):
-                                try:
-                                    result = validate_script(TeachingScript.model_validate(cached["script"]), batch, language)
-                                    script_cache_hit = True
-                                except (KeyError, ValueError):
-                                    pass
+                            result = cached_script(shared_script, batch, language, source_hash, script_context)
+                            if result is None:
+                                # Preserve valid scripts in existing artifacts during migration.
+                                result = cached_script(script_path, batch, language, source_hash)
+                            script_cache_hit = result is not None
                             if result is None:
                                 with self.lock:
                                     state.update(stage="script")
                                     self.publish(directory, state)
-                                result = teaching_script(batch, language, level, state["title"])
+                                if language in {"hi", "te"} and os.getenv("AUDIO_TRANSLATION_BACKEND", "qwen") == "indictrans":
+                                    from audio_translation import IndicTranslator
+                                    if self.translator is None:
+                                        self.translator = IndicTranslator()
+                                    result = TeachingScript(segments=[NarrationSegment(id=item["id"], text=self.translator.translate(
+                                        item["text"], language, script_terms(item["text"]))) for item in batch],
+                                        chunk_ids=[item["id"] for item in batch])
+                                    result = validate_script(result, batch, language)
+                                else:
+                                    result = teaching_script(batch, language, level, state["title"])
                             with self.lock:
                                 if not directory.exists() or self.context(doc, module, level, expanded)[2] != group:
                                     return
-                                atomic(script_path, dict(source_hash=digest([{k: item[k] for k in ("id", "text", "heading", "sources")} for item in batch]), script=result.model_dump()))
+                                cached = dict(source_hash=source_hash, script=result.model_dump())
+                                atomic(script_path, cached)
+                                atomic(shared_script, dict(cached, context=script_context))
                                 for item, segment in zip(batch, result.segments):
                                     item["spoken_text"] = segment.text
                                 self.publish(directory, state)
@@ -736,15 +812,30 @@ class MediaLessons:
                             state.update(stage="speech")
                             self.publish(directory, state)
                         temp = directory / f"{todo['id']}.part.wav"
-                        self.speech.synthesize(speech, language, temp)
+                        waveform = speech_cache(directory, speech, language, self.speech.identity(language))
+                        audio_cache_hit = False
+                        try:
+                            wav_duration(waveform)
+                            link_audio(waveform, temp)
+                            audio_cache_hit = True
+                        except (OSError, ValueError, EOFError, wave.Error):
+                            # A failed/partial clip never becomes a successful cache entry.
+                            temp.unlink(missing_ok=True)
+                            self.speech.synthesize(speech, language, temp)
                         duration = wav_duration(temp)
                         with self.lock:
                             self.context(doc, module, level, expanded)
                             if not directory.exists():
                                 return
+                            if not audio_cache_hit:
+                                waveform.parent.mkdir(parents=True, exist_ok=True)
+                                cached_wav = waveform.with_suffix(".part.wav")
+                                link_audio(temp, cached_wav)
+                                cached_wav.replace(waveform)
                             temp.replace(directory / f"{todo['id']}.wav")
                             todo.update(spoken_text=speech, duration=duration,
                                         script_seconds=round(script_seconds, 4), script_cache_hit=script_cache_hit,
+                                        audio_cache_hit=audio_cache_hit,
                                         synthesis_seconds=round(time.perf_counter()-synthesis_at, 4))
                             state.setdefault("timings", {}).setdefault("first_audio_seconds", round(time.perf_counter()-started, 4))
                 done = all(s.get("duration") and (directory / f"{s['id']}.wav").exists() for s in state["sentences"])

@@ -1,0 +1,9 @@
+{
+  "numpy": "2.5.5",
+  "tokenizers": "0.23.3",
+  "huggingface-hub": "0.36.2",
+  "onnxruntime": "1.32.0",
+  "torch": null,
+  "transformers": null,
+  "indictranstoolkit": null
+}

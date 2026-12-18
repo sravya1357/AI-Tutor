@@ -1,0 +1,26 @@
+{
+  "methodology": "Real Qwen3 English script from an existing cached Union/Find lesson excerpt, real Piper; temporary artifacts only. Second run changes the actual voice to the installed English libritts model. Twenty backend cache reads; missing-file repair from shared WAV. This is not Hindi/Telugu translator or full-module performance.",
+  "source_file": "data/history/7122a330-da92-46d4-bbb5-e0ab0759933c/lessons/153812ae5fea0b73a011bf28bd7cea93644437c3fe3260b7b2d7e1e2f9f46bde-easy-concise.json",
+  "initial": {
+    "seconds": 12.9076,
+    "qwen_calls": 1,
+    "tts_calls": 3,
+    "sentences": 2
+  },
+  "changed_voice": {
+    "seconds": 1.4447,
+    "qwen_calls": 0,
+    "tts_calls": 3,
+    "all_script_cache_hits": true
+  },
+  "prepared_cache": {
+    "reads": 20,
+    "p95_backend_ms": 0.73
+  },
+  "missing_clip_repair": {
+    "seconds": 0.0116,
+    "qwen_calls": 0,
+    "tts_calls": 0,
+    "audio_cache_hit": true
+  }
+}

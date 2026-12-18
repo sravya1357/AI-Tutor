@@ -1,0 +1,210 @@
+{
+  "methodology": "Real CPU translator with protected technical terms/formulas, real installed Piper. Three repeats per topic/language for warm timings. Cached cabinet-secretary module is processed completely in both languages inside temporary storage. No Qwen calls are permitted. Source fidelity is qualitatively inspected separately; no human pronunciation/MOS claim.",
+  "cases": [
+    {
+      "topic": "basic",
+      "language": "hi",
+      "run": 0,
+      "translation_seconds": 2.2576,
+      "source": "The cabinet secretary oversees all civil servants and convenes regular meetings with departmental permanent secretaries to ensure the civil service operates efficiently and meets the government's goals.",
+      "text": "cabinet secretary सभी सिविल सेवकों की देखरेख करता है और विभागीय स्थायी सचिवों के साथ नियमित बैठकें आयोजित करता है ताकि यह सुनिश्चित किया जा सके कि सिविल सेवा कुशलता से काम करती है और सरकार के लक्ष्यों को पूरा करती है।"
+    },
+    {
+      "topic": "basic",
+      "language": "hi",
+      "run": 1,
+      "translation_seconds": 2.1552,
+      "source": "The cabinet secretary oversees all civil servants and convenes regular meetings with departmental permanent secretaries to ensure the civil service operates efficiently and meets the government's goals.",
+      "text": "cabinet secretary सभी सिविल सेवकों की देखरेख करता है और विभागीय स्थायी सचिवों के साथ नियमित बैठकें आयोजित करता है ताकि यह सुनिश्चित किया जा सके कि सिविल सेवा कुशलता से काम करती है और सरकार के लक्ष्यों को पूरा करती है।"
+    },
+    {
+      "topic": "basic",
+      "language": "hi",
+      "run": 2,
+      "translation_seconds": 1.8053,
+      "source": "The cabinet secretary oversees all civil servants and convenes regular meetings with departmental permanent secretaries to ensure the civil service operates efficiently and meets the government's goals.",
+      "text": "cabinet secretary सभी सिविल सेवकों की देखरेख करता है और विभागीय स्थायी सचिवों के साथ नियमित बैठकें आयोजित करता है ताकि यह सुनिश्चित किया जा सके कि सिविल सेवा कुशलता से काम करती है और सरकार के लक्ष्यों को पूरा करती है।",
+      "synthesis_seconds": 1.4085,
+      "audio_seconds": 15.139410430839002
+    },
+    {
+      "topic": "basic",
+      "language": "te",
+      "run": 0,
+      "translation_seconds": 1.4414,
+      "source": "The cabinet secretary oversees all civil servants and convenes regular meetings with departmental permanent secretaries to ensure the civil service operates efficiently and meets the government's goals.",
+      "text": "cabinet secretary పౌర సేవకులందరినీ పర్యవేక్షిస్తుంది మరియు పౌర సేవ సమర్థవంతంగా పనిచేస్తుందని మరియు ప్రభుత్వ లక్ష్యాలను చేరుకుంటుందని నిర్ధారించడానికి శాఖల శాశ్వత కార్యదర్శులతో క్రమం తప్పకుండా సమావేశాలు నిర్వహిస్తుంది."
+    },
+    {
+      "topic": "basic",
+      "language": "te",
+      "run": 1,
+      "translation_seconds": 1.4195,
+      "source": "The cabinet secretary oversees all civil servants and convenes regular meetings with departmental permanent secretaries to ensure the civil service operates efficiently and meets the government's goals.",
+      "text": "cabinet secretary పౌర సేవకులందరినీ పర్యవేక్షిస్తుంది మరియు పౌర సేవ సమర్థవంతంగా పనిచేస్తుందని మరియు ప్రభుత్వ లక్ష్యాలను చేరుకుంటుందని నిర్ధారించడానికి శాఖల శాశ్వత కార్యదర్శులతో క్రమం తప్పకుండా సమావేశాలు నిర్వహిస్తుంది."
+    },
+    {
+      "topic": "basic",
+      "language": "te",
+      "run": 2,
+      "translation_seconds": 1.524,
+      "source": "The cabinet secretary oversees all civil servants and convenes regular meetings with departmental permanent secretaries to ensure the civil service operates efficiently and meets the government's goals.",
+      "text": "cabinet secretary పౌర సేవకులందరినీ పర్యవేక్షిస్తుంది మరియు పౌర సేవ సమర్థవంతంగా పనిచేస్తుందని మరియు ప్రభుత్వ లక్ష్యాలను చేరుకుంటుందని నిర్ధారించడానికి శాఖల శాశ్వత కార్యదర్శులతో క్రమం తప్పకుండా సమావేశాలు నిర్వహిస్తుంది.",
+      "synthesis_seconds": 1.5193,
+      "audio_seconds": 16.92734693877551
+    },
+    {
+      "topic": "mathematical",
+      "language": "hi",
+      "run": 0,
+      "translation_seconds": 3.5505,
+      "source": "The Union Algorithm's performance is described as follows: n-1 union operations are performed on n elements, resulting in a degenerate tree. Each union operation takes O(1) time, and all n-1 operations collectively take O(n) time. This implies that the algorithm's time complexity is linear in the number of elements, n.",
+      "text": "Union एल्गोरिथम के प्रदर्शन का वर्णन इस प्रकार किया गया हैः n-1 संघ संचालन n तत्वों पर किए जाते हैं, जिसके परिणामस्वरूप एक अपक्षयी वृक्ष होता है। प्रत्येक संघ संचालन में O(1) समय लगता है, और सभी n-1 संचालन सामूहिक रूप से O(n) समय लेते हैं। इसका तात्पर्य है कि एल्गोरिथ्म की समय जटिलता तत्वों की संख्या में रैखिक है, n।"
+    },
+    {
+      "topic": "mathematical",
+      "language": "hi",
+      "run": 1,
+      "translation_seconds": 3.582,
+      "source": "The Union Algorithm's performance is described as follows: n-1 union operations are performed on n elements, resulting in a degenerate tree. Each union operation takes O(1) time, and all n-1 operations collectively take O(n) time. This implies that the algorithm's time complexity is linear in the number of elements, n.",
+      "text": "Union एल्गोरिथम के प्रदर्शन का वर्णन इस प्रकार किया गया हैः n-1 संघ संचालन n तत्वों पर किए जाते हैं, जिसके परिणामस्वरूप एक अपक्षयी वृक्ष होता है। प्रत्येक संघ संचालन में O(1) समय लगता है, और सभी n-1 संचालन सामूहिक रूप से O(n) समय लेते हैं। इसका तात्पर्य है कि एल्गोरिथ्म की समय जटिलता तत्वों की संख्या में रैखिक है, n।"
+    },
+    {
+      "topic": "mathematical",
+      "language": "hi",
+      "run": 2,
+      "translation_seconds": 3.5555,
+      "source": "The Union Algorithm's performance is described as follows: n-1 union operations are performed on n elements, resulting in a degenerate tree. Each union operation takes O(1) time, and all n-1 operations collectively take O(n) time. This implies that the algorithm's time complexity is linear in the number of elements, n.",
+      "text": "Union एल्गोरिथम के प्रदर्शन का वर्णन इस प्रकार किया गया हैः n-1 संघ संचालन n तत्वों पर किए जाते हैं, जिसके परिणामस्वरूप एक अपक्षयी वृक्ष होता है। प्रत्येक संघ संचालन में O(1) समय लगता है, और सभी n-1 संचालन सामूहिक रूप से O(n) समय लेते हैं। इसका तात्पर्य है कि एल्गोरिथ्म की समय जटिलता तत्वों की संख्या में रैखिक है, n।",
+      "synthesis_seconds": 2.5074,
+      "audio_seconds": 25.495510204081633
+    },
+    {
+      "topic": "mathematical",
+      "language": "te",
+      "run": 0,
+      "translation_seconds": 3.7916,
+      "source": "The Union Algorithm's performance is described as follows: n-1 union operations are performed on n elements, resulting in a degenerate tree. Each union operation takes O(1) time, and all n-1 operations collectively take O(n) time. This implies that the algorithm's time complexity is linear in the number of elements, n.",
+      "text": "Union అల్గోరిథం పనితీరు ఈ క్రింది విధంగా వివరించబడిందిః n-1 యూనియన్ కార్యకలాపాలు n మూలకాలపై నిర్వహించబడతాయి, ఫలితంగా క్షీణించిన చెట్టు ఏర్పడుతుంది. ప్రతి యూనియన్ ఆపరేషన్కు O(1) సమయం పడుతుంది, మరియు అన్ని n-1 కార్యకలాపాలు సమిష్టిగా O(n) సమయం తీసుకుంటాయి. ఇది అల్గోరిథం యొక్క సమయ సంక్లిష్టత మూలకాల సంఖ్యలో సరళంగా ఉందని సూచిస్తుంది, n."
+    },
+    {
+      "topic": "mathematical",
+      "language": "te",
+      "run": 1,
+      "translation_seconds": 3.5192,
+      "source": "The Union Algorithm's performance is described as follows: n-1 union operations are performed on n elements, resulting in a degenerate tree. Each union operation takes O(1) time, and all n-1 operations collectively take O(n) time. This implies that the algorithm's time complexity is linear in the number of elements, n.",
+      "text": "Union అల్గోరిథం పనితీరు ఈ క్రింది విధంగా వివరించబడిందిః n-1 యూనియన్ కార్యకలాపాలు n మూలకాలపై నిర్వహించబడతాయి, ఫలితంగా క్షీణించిన చెట్టు ఏర్పడుతుంది. ప్రతి యూనియన్ ఆపరేషన్కు O(1) సమయం పడుతుంది, మరియు అన్ని n-1 కార్యకలాపాలు సమిష్టిగా O(n) సమయం తీసుకుంటాయి. ఇది అల్గోరిథం యొక్క సమయ సంక్లిష్టత మూలకాల సంఖ్యలో సరళంగా ఉందని సూచిస్తుంది, n."
+    },
+    {
+      "topic": "mathematical",
+      "language": "te",
+      "run": 2,
+      "translation_seconds": 3.4595,
+      "source": "The Union Algorithm's performance is described as follows: n-1 union operations are performed on n elements, resulting in a degenerate tree. Each union operation takes O(1) time, and all n-1 operations collectively take O(n) time. This implies that the algorithm's time complexity is linear in the number of elements, n.",
+      "text": "Union అల్గోరిథం పనితీరు ఈ క్రింది విధంగా వివరించబడిందిః n-1 యూనియన్ కార్యకలాపాలు n మూలకాలపై నిర్వహించబడతాయి, ఫలితంగా క్షీణించిన చెట్టు ఏర్పడుతుంది. ప్రతి యూనియన్ ఆపరేషన్కు O(1) సమయం పడుతుంది, మరియు అన్ని n-1 కార్యకలాపాలు సమిష్టిగా O(n) సమయం తీసుకుంటాయి. ఇది అల్గోరిథం యొక్క సమయ సంక్లిష్టత మూలకాల సంఖ్యలో సరళంగా ఉందని సూచిస్తుంది, n.",
+      "synthesis_seconds": 2.6877,
+      "audio_seconds": 29.50095238095238
+    },
+    {
+      "topic": "advanced",
+      "language": "hi",
+      "run": 0,
+      "translation_seconds": 1.5781,
+      "source": "The system's complexity is supported by the need to interpolate HRTFs using linear weighting functions at the sample rate, which requires careful calibration to maintain audio quality.",
+      "text": "प्रणाली की जटिलता नमूना दर पर रैखिक भारण कार्यों का उपयोग करके HRTFs को प्रक्षेपित करने की आवश्यकता से समर्थित है, जिसके लिए ऑडियो गुणवत्ता बनाए रखने के लिए सावधानीपूर्वक अंशांकन की आवश्यकता होती है।"
+    },
+    {
+      "topic": "advanced",
+      "language": "hi",
+      "run": 1,
+      "translation_seconds": 1.627,
+      "source": "The system's complexity is supported by the need to interpolate HRTFs using linear weighting functions at the sample rate, which requires careful calibration to maintain audio quality.",
+      "text": "प्रणाली की जटिलता नमूना दर पर रैखिक भारण कार्यों का उपयोग करके HRTFs को प्रक्षेपित करने की आवश्यकता से समर्थित है, जिसके लिए ऑडियो गुणवत्ता बनाए रखने के लिए सावधानीपूर्वक अंशांकन की आवश्यकता होती है।"
+    },
+    {
+      "topic": "advanced",
+      "language": "hi",
+      "run": 2,
+      "translation_seconds": 1.7359,
+      "source": "The system's complexity is supported by the need to interpolate HRTFs using linear weighting functions at the sample rate, which requires careful calibration to maintain audio quality.",
+      "text": "प्रणाली की जटिलता नमूना दर पर रैखिक भारण कार्यों का उपयोग करके HRTFs को प्रक्षेपित करने की आवश्यकता से समर्थित है, जिसके लिए ऑडियो गुणवत्ता बनाए रखने के लिए सावधानीपूर्वक अंशांकन की आवश्यकता होती है।",
+      "synthesis_seconds": 1.4859,
+      "audio_seconds": 13.583673469387755
+    },
+    {
+      "topic": "advanced",
+      "language": "te",
+      "run": 0,
+      "translation_seconds": 1.7586,
+      "source": "The system's complexity is supported by the need to interpolate HRTFs using linear weighting functions at the sample rate, which requires careful calibration to maintain audio quality.",
+      "text": "నమూనా రేటుతో లీనియర్ వెయిటింగ్ ఫంక్షన్లను ఉపయోగించి HRTFs ని ఇంటర్పోలేట్ చేయవలసిన అవసరం ద్వారా వ్యవస్థ యొక్క సంక్లిష్టతకు మద్దతు ఇస్తుంది, దీనికి ఆడియో నాణ్యతను నిర్వహించడానికి జాగ్రత్తగా క్రమాంకనం అవసరం."
+    },
+    {
+      "topic": "advanced",
+      "language": "te",
+      "run": 1,
+      "translation_seconds": 1.8297,
+      "source": "The system's complexity is supported by the need to interpolate HRTFs using linear weighting functions at the sample rate, which requires careful calibration to maintain audio quality.",
+      "text": "నమూనా రేటుతో లీనియర్ వెయిటింగ్ ఫంక్షన్లను ఉపయోగించి HRTFs ని ఇంటర్పోలేట్ చేయవలసిన అవసరం ద్వారా వ్యవస్థ యొక్క సంక్లిష్టతకు మద్దతు ఇస్తుంది, దీనికి ఆడియో నాణ్యతను నిర్వహించడానికి జాగ్రత్తగా క్రమాంకనం అవసరం."
+    },
+    {
+      "topic": "advanced",
+      "language": "te",
+      "run": 2,
+      "translation_seconds": 1.7404,
+      "source": "The system's complexity is supported by the need to interpolate HRTFs using linear weighting functions at the sample rate, which requires careful calibration to maintain audio quality.",
+      "text": "నమూనా రేటుతో లీనియర్ వెయిటింగ్ ఫంక్షన్లను ఉపయోగించి HRTFs ని ఇంటర్పోలేట్ చేయవలసిన అవసరం ద్వారా వ్యవస్థ యొక్క సంక్లిష్టతకు మద్దతు ఇస్తుంది, దీనికి ఆడియో నాణ్యతను నిర్వహించడానికి జాగ్రత్తగా క్రమాంకనం అవసరం.",
+      "synthesis_seconds": 1.7053,
+      "audio_seconds": 16.056598639455782
+    }
+  ],
+  "modules": [
+    {
+      "language": "hi",
+      "status": "ready",
+      "first_playable_seconds": 3.85,
+      "total_seconds": 15.2429,
+      "source_sentences": 7,
+      "prepared_sentences": 7,
+      "audio_seconds": 69.12580498866214,
+      "error": null,
+      "narration": [
+        "cabinet secretary सभी सिविल सेवकों की देखरेख करता है और विभागीय स्थायी सचिवों के साथ नियमित बैठकें आयोजित करता है ताकि यह सुनिश्चित किया जा सके कि सिविल सेवा कुशलता से काम करती है और सरकार के लक्ष्यों को पूरा करती है।",
+        "cabinet secretary सरकार में सिविल सेवा का प्रमुख है और सभी सिविल सेवकों की देखरेख के लिए जिम्मेदार है।",
+        "वे विभागीय स्थायी सचिवों के साथ नियमित बैठकें आयोजित करते हैं ताकि यह सुनिश्चित किया जा सके कि सिविल सेवा कुशलता से काम कर रही है और सरकार के लक्ष्यों को पूरा कर रही है।",
+        "cabinet secretary वरिष्ठ सिविल सेवकों के प्रबंधन, उद्देश्य निर्धारित करने और यह सुनिश्चित करने में महत्वपूर्ण भूमिका निभाता है कि सिविल सेवा चुनौतियों से निपटने के लिए तैयार है।",
+        "कैबिनेट सचिव की कल्पना एक बड़ी कंपनी में एक टीम लीडर के रूप में करें, जो सैकड़ों कर्मचारियों का प्रबंधन करता है।",
+        "वे बैठकों का आयोजन करते हैं, लक्ष्य निर्धारित करते हैं और यह सुनिश्चित करते हैं कि हर कोई एक ही उद्देश्य की दिशा में काम कर रहा है।",
+        "इससे कंपनी को सुचारू रूप से चलने और कुशल होने में मदद मिलती है।"
+      ],
+      "cache_p95_backend_ms": 9.816
+    },
+    {
+      "language": "te",
+      "status": "ready",
+      "first_playable_seconds": 4.3822,
+      "total_seconds": 14.7302,
+      "source_sentences": 7,
+      "prepared_sentences": 7,
+      "audio_seconds": 71.97024943310657,
+      "error": null,
+      "narration": [
+        "cabinet secretary పౌర సేవకులందరినీ పర్యవేక్షిస్తుంది మరియు పౌర సేవ సమర్థవంతంగా పనిచేస్తుందని మరియు ప్రభుత్వ లక్ష్యాలను చేరుకుంటుందని నిర్ధారించడానికి శాఖల శాశ్వత కార్యదర్శులతో క్రమం తప్పకుండా సమావేశాలు నిర్వహిస్తుంది.",
+        "cabinet secretary ప్రభుత్వంలో పౌర సేవకు అధిపతి మరియు పౌర సేవకులందరినీ పర్యవేక్షించే బాధ్యత కలిగి ఉంటారు.",
+        "పౌర సేవ సమర్థవంతంగా పనిచేసేలా మరియు ప్రభుత్వ లక్ష్యాలను చేరేలా చూడటానికి వారు శాఖల శాశ్వత కార్యదర్శులతో క్రమం తప్పకుండా సమావేశాలు నిర్వహిస్తారు.",
+        "సీనియర్ పౌర సేవకుల నిర్వహణలో, లక్ష్యాలను నిర్దేశించడంలో, సవాళ్లను ఎదుర్కోవడానికి పౌర సేవ సిద్ధంగా ఉండేలా చూడడంలో cabinet secretary కీలక పాత్ర పోషిస్తుంది.",
+        "క్యాబినెట్ కార్యదర్శిని ఒక పెద్ద కంపెనీలో జట్టు నాయకుడిగా ఊహించుకోండి, వందలాది మంది ఉద్యోగులను నిర్వహిస్తున్నారు.",
+        "వారు సమావేశాలను నిర్వహిస్తారు, లక్ష్యాలను నిర్దేశిస్తారు మరియు ప్రతి ఒక్కరూ ఒకే లక్ష్యాల కోసం కృషి చేస్తున్నారని నిర్ధారిస్తారు.",
+        "ఇది సంస్థ సజావుగా, సమర్థవంతంగా నడవడానికి సహాయపడుతుంది."
+      ],
+      "cache_p95_backend_ms": 2.103
+    }
+  ],
+  "qwen_calls": 0,
+  "cold_load_seconds": 4.2963,
+  "memory": {
+    "peak_rss_mib": 2141.3,
+    "minimum_available_mib": 2182.4,
+    "system_peak_used_mib": 5401.8
+  }
+}

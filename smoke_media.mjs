@@ -77,7 +77,7 @@ def fixture(schema,task,batch,**options):
 main.gen.generate=fixture
 (main.ROOT/'demo.pdf').write_bytes(pdf('Union Find'))
 uvicorn.run(main.app,host='127.0.0.1',port=8029,log_level='warning')
-`, root], { stdio: "inherit", env: { ...process.env, HF_HUB_OFFLINE: "1", PIPER_VOICE_DIR: resolve("data/voices") } });
+`, root], { stdio: "inherit", env: { ...process.env, AUDIO_TRANSLATION_BACKEND: "qwen", HF_HUB_OFFLINE: "1", PIPER_VOICE_DIR: resolve("data/voices") } });
 let vite, browser;
 try {
   for (let n = 0; n < 60; n++) {

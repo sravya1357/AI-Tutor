@@ -1,0 +1,26 @@
+{
+  "cache_file": "data/e18d9fca-bd89-49e3-be74-8b49873abf12/lessons/29c1b289e7522195b362e44f54e05470b69ad20540ab60a18a05e5bf6951f13d-intermediate.json",
+  "cached_excerpt": "The convergence angle is determined by the interpupillary distance (IPD) and the distance to the object. When an object is closer, the eyes must converge more to maintain depth perception. This is illustrated in the PDF (c7) where a larger IPD results in a larger convergence angle. The method involves calculating the convergence angle using the formula: convergence_angle = IPD × (1 / distance). For example, if the IPD is 60 mm and the distance is 5 meters, the convergence angle would be 12 degrees. This calculation is critical for ensuring that the simulated world appears realistic and immersive.",
+  "source_evidence": [
+    {
+      "id": "c7",
+      "page": 4,
+      "heading": "the convergence angle. This angle depends also on the distance",
+      "text": "the convergence angle. This angle depends also on the distance\nbetween the pupils of the right and left eyes. This distance is called the\ninterpupillary distance (IPD) and varies among male and female adults\nwithin a range of 53-73 mm [Robinett and Rolland, 1992]. The IPD is the\nbaseline from which a person interprets distances to objects in the real\nworld. The larger the IPD, the larger is the convergence angle."
+    },
+    {
+      "id": "c9",
+      "page": 4,
+      "heading": "the convergence angle. This angle depends also on the distance",
+      "text": "perception is motion parallax, so that closer objects seem to move\nfurther than distant ones when the user's head is moved. These depth\ncues are effective even if only one eye is used.\nDepth perception, combined with a large viewing area, and\nhigh-resolution images are important factors determining the user's\nsubjective feeling of immersion in the simulated world. Designing\ngraphics displays that satisfy all these requirements, while at the same\ntime being ergonomic and inexpensive, is a daunting technological task."
+    }
+  ],
+  "calculation": {
+    "ipd_metres": 0.06,
+    "distance_metres": 5,
+    "ratio_radians": 0.012,
+    "small_angle_degrees": 0.6875493541569879,
+    "exact_binocular_angle_degrees": 0.6875411037429462
+  },
+  "note": "Inspection-only upstream issue. Cached text says 12 degrees for 60 mm / 5 m. This is not a benchmark input and no cache was modified."
+}

@@ -1,0 +1,22 @@
+type,topic,language,method,adequacy_1_to_5,fluency_1_to_5,pronunciation_1_to_5,naturalness_1_to_5,notes
+tts,basic,en,piper,,,,,Not rated; listening required
+tts,mathematical,en,piper,,,,,Not rated; listening required
+tts,technical,en,piper,,,,,Not rated; listening required
+tts,basic,hi,piper,,,,,Not rated; listening required
+tts,mathematical,hi,piper,,,,,Not rated; listening required
+tts,technical,hi,piper,,,,,Not rated; listening required
+tts,basic,te,piper,,,,,Not rated; listening required
+tts,mathematical,te,piper,,,,,Not rated; listening required
+tts,technical,te,piper,,,,,Not rated; listening required
+text,basic,hi,translation,,,,,Not rated; bilingual source comparison required
+text,basic,hi,direct,,,,,Not rated; bilingual source comparison required
+text,basic,te,translation,,,,,Not rated; bilingual source comparison required
+text,basic,te,direct,,,,,Not rated; bilingual source comparison required
+text,mathematical,hi,translation,,,,,Not rated; bilingual source comparison required
+text,mathematical,hi,direct,,,,,Not rated; bilingual source comparison required
+text,mathematical,te,translation,,,,,Not rated; bilingual source comparison required
+text,mathematical,te,direct,,,,,Not rated; bilingual source comparison required
+text,advanced,hi,translation,,,,,Not rated; bilingual source comparison required
+text,advanced,hi,direct,,,,,Not rated; bilingual source comparison required
+text,advanced,te,translation,,,,,Not rated; bilingual source comparison required
+text,advanced,te,direct,,,,,Not rated; bilingual source comparison required

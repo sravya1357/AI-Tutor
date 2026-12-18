@@ -1,0 +1,26 @@
+[
+  {
+    "source": "Path compression does not change set membership. With union by rank, the amortized cost is O(alpha(n)); a single Find may still cost O(log(n)).",
+    "language": "hi",
+    "text": "Path compression निर्धारित सदस्यता को नहीं बदलता है। union by rank के साथ, amortized की लागत O(alpha(n)) है; एक एकल Find की कीमत अभी भी O(log(n)) हो सकती है।",
+    "seconds": 7.22
+  },
+  {
+    "source": "Path compression does not change set membership. With union by rank, the amortized cost is O(alpha(n)); a single Find may still cost O(log(n)).",
+    "language": "te",
+    "text": "Path compression సెట్ సభ్యత్వాన్ని మార్చదు. union by rank తో, amortized ఖర్చు O(alpha(n)); ఒక Find ధర ఇప్పటికీ O(log(n)) కావచ్చు.",
+    "seconds": 1.446
+  },
+  {
+    "source": "Without path compression, n-1 parent links may need to be followed in a chain of n elements.",
+    "language": "hi",
+    "text": "path compression के बिना, n-1 मूल लिंक को n तत्वों की श्रृंखला में पालन करने की आवश्यकता हो सकती है।",
+    "seconds": 1.111
+  },
+  {
+    "source": "Without path compression, n-1 parent links may need to be followed in a chain of n elements.",
+    "language": "te",
+    "text": "path compression లేకుండా, n-1 పేరెంట్ లింక్లను n మూలకాల గొలుసులో అనుసరించాల్సి రావచ్చు.",
+    "seconds": 1.062
+  }
+]

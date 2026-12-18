@@ -20,6 +20,7 @@ REAL_VERIFY_VOICE = media.PiperSpeech.verify
 
 @pytest.fixture(autouse=True)
 def offline_audio_scripts(monkeypatch):
+    monkeypatch.setenv('AUDIO_TRANSLATION_BACKEND', 'qwen')
     # Media lifecycle tests use deterministic narration and fake voice verification.
     # Actual model/voice measurements run separately against installed assets.
     def script(batch, language, level, title):
@@ -166,7 +167,7 @@ def test_audio_dedup_restart_and_precise_cache_invalidation(tmp_path, monkeypatc
         (directory / "0.wav").unlink()
         assert restored.prepare("doc", "find", "easy", "audio")["status"] == "queued"
         assert wait(restored, "audio")["status"] == "ready"
-        assert len(calls) == len(ready["sentences"]) + 1
+        assert len(calls) == len(ready["sentences"])  # repair from the validated shared WAV cache
         saved["parts"][0]["explanation"] += " Additional verified detail."
         assert restored.get("doc", "find", "easy", "audio")["id"] != ready["id"]
         assert restored.get("doc", "find", "expert", "audio")["id"] != ready["id"]
@@ -650,19 +651,71 @@ def test_script_batch_reused_after_tts_failure_and_persistent_restart(tmp_path, 
         service = media.MediaLessons(queue, Lock(), context, lambda *args: None, RLock())
         service.prepare('doc', 'find', 'easy', 'audio')
         failed = wait(service, 'audio')
-        assert failed['status'] == 'failed' and len(calls) == 1
+        assert failed['status'] == 'failed' and len(calls) == 0
         service.prepare('doc', 'find', 'easy', 'audio')
         ready = wait(service, 'audio')
         assert ready['status'] == 'ready'
-        assert len(calls) == 2  # four source sentences, batches of three plus one
+        assert len(calls) == 0  # English reads the saved lesson without another model call.
         restart = media.MediaLessons(queue, Lock(), context, lambda *args: None, RLock())
         assert restart.prepare('doc', 'find', 'easy', 'audio')['cached'] is True
-        assert len(calls) == 2
+        assert len(calls) == 0
+
+
+@pytest.mark.parametrize('level', ['easy', 'intermediate', 'expert'])
+def test_english_reads_every_source_in_order_without_model_rewrite(monkeypatch, level):
+    monkeypatch.setattr(media.gen, 'generate', lambda *args, **kwargs: pytest.fail('English must not call Qwen'))
+    batch = [dict(id='7', text='Find follows parent pointers to the root.'),
+             dict(id='8', text='Path compression does not change set membership.'),
+             dict(id='9', text='With union by rank, amortized cost is O(alpha(n)) for n elements.')]
+    result = REAL_TEACHING_SCRIPT(batch, 'en', level, 'Performance of Find Algorithm')
+    assert result.chunk_ids == [s['id'] for s in batch]
+    assert [s.model_dump() for s in result.segments] == batch
+
+
+def test_audio_transcript_removes_display_markup_before_generation():
+    saved=lesson()
+    saved['parts']=[dict(heading='Union List',focus_text='**Union List**: The Centre has exclusive authority over 100 subjects (originally 97).',
+        explanation='# Worked example\n* Read the [official explanation](https://example.org/page/123).',
+        supplements=[],sources=[])]
+    text=' '.join(s['text'] for s in media.transcript(saved))
+    assert 'Union List: The Centre has exclusive authority over 100 subjects (originally 97).' in text
+    assert 'Worked example' in text and 'official explanation' in text
+    assert '**' not in text and 'https://' not in text and '# ' not in text
+
+
+@pytest.mark.parametrize('language,text',[
+    ('en','* **Union List** covers 100 subjects (originally 97).'),
+    ('hi','* **Union List** में 100 विषय हैं (मूल रूप से 97)।'),
+    ('te','* **Union List** లో 100 అంశాలు ఉన్నాయి (మొదట 97).')])
+def test_generated_formatting_is_normalized_without_losing_facts(language,text):
+    batch=[dict(id='0',text='Union List covers 100 subjects (originally 97).')]
+    result=media.validate_script(media.TeachingScript(segments=[dict(id='0',text=text)],chunk_ids=['0']),batch,language)
+    assert '*' not in result.segments[0].text
+    assert '100' in result.segments[0].text and '97' in result.segments[0].text
+
+
+def test_narration_format_cleanup_preserves_code_and_rejects_reasoning():
+    assert media.narration_text('```python\nx = a ** 2\n```')=='x = a ** 2'
+    assert media.narration_text('Use `parent[x]` and O(alpha(n)).')=='Use parent[x] and O(alpha(n)).'
+    batch=[dict(id='0',text='Find reaches the root.')]
+    for text in ('<think>hidden reasoning</think> Find reaches the root.','TERM_1_X Find reaches the root.'):
+        with pytest.raises(ValueError,match='non-spoken'):
+            media.validate_script(media.TeachingScript(segments=[dict(id='0',text=text)],chunk_ids=['0']),batch,'en')
+
+
+def test_narration_rejects_lost_arithmetic_operator_even_when_numbers_match():
+    batch=[dict(id='0',text='Value = 10,000 / 2 * 1/100 = 50.')]
+    result=media.TeachingScript(segments=[dict(id='0',text='Value = 10,000 / 2 * 1 100 = 50.')],chunk_ids=['0'])
+    with pytest.raises(ValueError,match='terminology'):
+        media.validate_script(result,batch,'en')
 
 
 def test_invalid_script_not_saved_or_synthesized(tmp_path, monkeypatch):
-    monkeypatch.setattr(media, 'teaching_script', REAL_TEACHING_SCRIPT)
-    monkeypatch.setattr(media.gen, 'generate', lambda schema, task, chunks, **kwargs: schema(segments=[dict(id=s['id'], text='Unrelated narration') for s in chunks], chunk_ids=[s['id'] for s in chunks]))
+    def invalid_script(batch, language, *args):
+        return media.validate_script(media.TeachingScript(
+            segments=[dict(id=s['id'], text='Unrelated narration') for s in batch],
+            chunk_ids=[s['id'] for s in batch]), batch, language)
+    monkeypatch.setattr(media, 'teaching_script', invalid_script)
     speech = []
     monkeypatch.setattr(media.PiperSpeech, 'synthesize', lambda *args: speech.append(args))
     with LessonExecutor() as queue:
@@ -732,7 +785,10 @@ def test_direct_script_modes_and_languages(level, language, text, monkeypatch):
         return schema(segments=[dict(id='0', text=text)], chunk_ids=['0'])
     monkeypatch.setattr(media.gen, 'generate', generate)
     result = REAL_TEACHING_SCRIPT([dict(id='0',text='DSU uses O(n) space for 15 nodes.')], language, level, 'Find')
-    assert result.segments[0].text == text and len(calls) == 1
+    assert result.segments[0].text == text
+    assert len(calls) == (0 if language == 'en' else 1)
+    if language == 'en':
+        return
     assert level in calls[0][0]
     assert bool(calls[0][1]['examples']) == (language == 'te')
 
@@ -813,3 +869,129 @@ def test_nontechnical_subject_cannot_be_silently_replaced():
     wrong=media.TeachingScript(segments=[dict(id='0',text='सर्वोच्च अधिकारी सभा के सदस्य सभी नौकरों को जांचते हैं।')],chunk_ids=['0'])
     with pytest.raises(ValueError,match='terminology'):
         media.validate_script(wrong,[source],'hi')
+
+
+def test_voice_change_reuses_scripts_without_model_calls(tmp_path, monkeypatch):
+    monkeypatch.setattr(media, 'teaching_script', REAL_TEACHING_SCRIPT)
+    calls=[]
+    def generate(schema, task, chunks, **kwargs):
+        calls.append([c['id'] for c in chunks])
+        return schema(segments=[dict(id=c['id'],text=c['text']) for c in chunks],chunk_ids=[c['id'] for c in chunks])
+    monkeypatch.setattr(media.gen,'generate',generate)
+    syntheses=[]
+    def speak(self,text,language,target):
+        syntheses.append(text)
+        fake_speech(text,language,target)
+    monkeypatch.setattr(media.PiperSpeech,'synthesize',speak)
+    with LessonExecutor() as queue:
+        service=media.MediaLessons(queue,Lock(),lambda *args:(tmp_path,lesson(),'parent'),lambda *args:None,RLock())
+        service.prepare('doc','find','easy','audio')
+        before=wait(service,'audio')
+        assert before['status']=='ready' and len(calls)==0
+        model_calls=len(calls)
+        voice=service.speech.identity('en')
+        monkeypatch.setattr(service.speech,'identity',lambda language:[voice,'different-voice'])
+        service.prepare('doc','find','easy','audio')
+        after=wait(service,'audio')
+        assert after['status']=='ready' and after['id']!=before['id']
+        assert len(calls)==model_calls
+        assert len(syntheses)==2*len(before['sentences'])
+        assert all(s['script_cache_hit'] for s in after['sentences'])
+        assert [s['spoken_text'] for s in before['sentences']]==[s['spoken_text'] for s in after['sentences']]
+        # A changed source must not reuse the old scripts.
+        saved=lesson();saved['parts'][0]['explanation']='Union merges two sets.'
+        service.context=lambda *args:(tmp_path,saved,'parent')
+        service.prepare('doc','find','easy','audio')
+        assert wait(service,'audio')['status']=='ready'
+        assert len(calls)==model_calls==0
+
+
+def test_shared_script_cache_keys_and_corruption(tmp_path):
+    batch=media.transcript(lesson())[:1]
+    state=dict(source_version='v1',title='Find')
+    directory=tmp_path/'media'/'voice1'
+    path,context,source_hash=media.script_cache(directory,'doc','find','easy',False,'en',state,batch)
+    other=media.script_cache(tmp_path/'media'/'voice2','doc','find','easy',False,'en',state,batch)[0]
+    assert path==other
+    for args in [('other','find','easy',False,'en'),('doc','other','easy',False,'en'),
+                 ('doc','find','expert',False,'en'),('doc','find','easy',True,'en'),('doc','find','easy',False,'hi')]:
+        assert media.script_cache(directory,*args,state,batch)[0]!=path
+    assert media.script_cache(directory,'doc','find','easy',False,'en',dict(state,source_version='v2'),batch)[0]!=path
+    script=media.TeachingScript(segments=[dict(id=batch[0]['id'],text=batch[0]['text'])],chunk_ids=[batch[0]['id']])
+    media.atomic(path,dict(context=context,source_hash=source_hash,script=script.model_dump()))
+    assert media.cached_script(path,batch,'en',source_hash,context)==script
+    media.atomic(path,dict(context=context,source_hash=source_hash,script={'segments':[]}))
+    assert media.cached_script(path,batch,'en',source_hash,context) is None
+    path.write_text('broken')
+    assert media.cached_script(path,batch,'en',source_hash,context) is None
+
+
+def test_wav_cache_uses_actual_script_language_and_voice(tmp_path):
+    directory=tmp_path/'media'/'artifact'
+    one=media.speech_cache(directory,'Find follows the root.','en',['voice-a'])
+    assert one==media.speech_cache(tmp_path/'media'/'other','Find follows the root.','en',['voice-a'])
+    assert one!=media.speech_cache(directory,'Find follows the parent.','en',['voice-a'])
+    assert one!=media.speech_cache(directory,'Find follows the root.','hi',['voice-a'])
+    assert one!=media.speech_cache(directory,'Find follows the root.','en',['voice-b'])
+
+
+def test_corrupt_shared_audio_is_resynthesized_without_regenerating_script(tmp_path, monkeypatch):
+    calls=[]
+    monkeypatch.setattr(media.PiperSpeech,'synthesize',lambda self,text,language,target:(calls.append(text),fake_speech(text,language,target)))
+    with LessonExecutor() as queue:
+        service=media.MediaLessons(queue,Lock(),lambda *args:(tmp_path,lesson(),'parent'),lambda *args:None,RLock())
+        service.prepare('doc','find','easy','audio')
+        state=wait(service,'audio')
+        assert state['status']=='ready'
+        initial=len(calls)
+        sentence=state['sentences'][0]
+        directory=tmp_path/'media'/state['id']
+        # Unlink the artifact first; cached WAVs may share their inode.
+        (directory/(sentence['id']+'.wav')).unlink()
+        cached=media.speech_cache(directory,sentence['spoken_text'],'en',service.speech.identity('en'))
+        cached.write_bytes(b'corrupt')
+        def no_generation(*args,**kwargs):
+            pytest.fail('A valid saved script must be reused during audio repair')
+        monkeypatch.setattr(media,'teaching_script',no_generation)
+        service.prepare('doc','find','easy','audio')
+        repaired=wait(service,'audio')
+        assert repaired['status']=='ready' and len(calls)==initial+1
+        assert media.wav_duration(cached)>0
+
+
+def test_indictrans_selection_does_not_invalidate_english_or_slides(tmp_path,monkeypatch):
+    with LessonExecutor() as queue:
+        service=media.MediaLessons(queue,Lock(),lambda *args:(tmp_path,lesson(),'parent'),lambda *args:None,RLock())
+        english=service.get('doc','find','easy','audio')['id']
+        hindi=service.get('doc','find','easy','audio',language='hi')['id']
+        slides=service.get('doc','find','easy','slides')['id']
+        monkeypatch.setenv('AUDIO_TRANSLATION_BACKEND','indictrans')
+        assert service.get('doc','find','easy','audio')['id']==english
+        assert service.get('doc','find','easy','slides')['id']==slides
+        assert service.get('doc','find','easy','audio',language='hi')['id']!=hindi
+
+
+def test_native_offline_route_never_calls_qwen_and_reuses_audio(tmp_path,monkeypatch):
+    monkeypatch.setenv('AUDIO_TRANSLATION_BACKEND','indictrans')
+    import audio_translation
+    calls=[]
+    class Translator:
+        def translate(self,text,language,terms):
+            calls.append((text,language))
+            return 'इस विषय को समझिए और इसे ध्यान से पढ़िए। '+text
+    monkeypatch.setattr(audio_translation,'IndicTranslator',Translator)
+    monkeypatch.setattr(media,'teaching_script',lambda *args:pytest.fail('Qwen should not be called for offline translation'))
+    monkeypatch.setattr(media.PiperSpeech,'synthesize',lambda self,*args:fake_speech(*args))
+    with LessonExecutor() as queue:
+        service=media.MediaLessons(queue,Lock(),lambda *args:(tmp_path,lesson(),'parent'),lambda *args:None,RLock())
+        service.prepare('doc','find','easy','audio',language='hi')
+        ready=wait(service,'audio',language='hi')
+        assert ready['status']=='ready' and len(calls)==len(ready['sentences'])
+        assert service.prepare('doc','find','easy','audio',language='hi')['cached']
+        assert len(calls)==len(ready['sentences'])
+
+
+def test_native_literal_notation_does_not_require_invented_prose():
+    for text in ['O(alpha(n))','2 + 2 = 4','CPU']:
+        result=media.TeachingScript(segments=[dict(id='0',text=text)],chunk_ids=['0'])
+        assert media.validate_script(result,[dict(id='0',text=text)],'hi') is result

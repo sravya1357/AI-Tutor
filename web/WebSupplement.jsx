@@ -124,7 +124,7 @@ export default function WebSupplement({ modulePath, level, api }) {
           <div key={kind}><h4>{label}</h4><p>{result.draft[kind]}</p></div>
         ))}
       </div>}
-      {failed && <p role="alert">More information is unavailable right now. Please retry. {!retryReady && "Please wait a few seconds before retrying."}</p>}
+      {failed && <p role="alert">{result.message || "More information is unavailable right now. Please retry."} {!retryReady && "Please wait a few seconds before retrying."}</p>}
       {!ready && previous && <div>
         {previous.sections.map((section) => <div key={section.kind}><h4>{sectionLabels[section.kind]}</h4><p className="whitespace-pre-wrap">{section.text}</p>
         </div>)}

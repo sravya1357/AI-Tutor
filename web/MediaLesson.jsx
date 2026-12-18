@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 const levels = ["easy", "intermediate", "expert"];
 const memory = new Map();
 
-export default function MediaLesson({ id, moduleId, api, format, level, setLevel, expanded, setExpanded, sourceNotes, openModule }) {
+export default function MediaLesson({ id, moduleId, api, format, level, setLevel, expanded, sourceNotes, openModule }) {
   const [language, setLanguage] = useState("en");
   const path = `/${id}/modules/${encodeURIComponent(moduleId)}/media/${format}/${level}?expanded=${expanded}&language=${language}`;
   const [snapshot, setSnapshot] = useState(() => ({ path, data: memory.get(path) }));
@@ -56,8 +56,7 @@ export default function MediaLesson({ id, moduleId, api, format, level, setLevel
   return <section className="learning-panel media-panel">
     <div className="media-heading"><div><small>{format === "audio" ? "LISTEN TO YOUR LESSON" : "PRESENTATION"}</small>
       <h2>{state?.title || modules[index]?.title || "Module"}</h2></div>
-      <div className="media-toolbar"><button className="link" onClick={setExpanded}>{expanded ? "Main explanation" : "More detail"}</button>
-        <button className="link" onClick={sourceNotes}>All modules</button></div></div>
+      <div className="media-toolbar"><button className="link" onClick={sourceNotes}>All modules</button></div></div>
     <div className="learning-tabs" role="tablist" aria-label="Learning level">{levels.map((key) =>
       <button role="tab" aria-selected={level === key} key={key} onClick={() => setLevel(key)}>{key[0].toUpperCase() + key.slice(1)}</button>)}</div>
     {format === "audio" && <label className="media-language">Audio language <select aria-label="Audio language" value={language} onChange={(e) => setLanguage(e.target.value)}>
@@ -123,7 +122,8 @@ function AudioLesson({ state, download }) {
     if (force) readingBuffer.current = false;
     // Keep a sentence in reserve before starting or recovering from an
     // underrun. Do not hold a short completed section waiting for all text.
-    const canContinue = upcoming || ["ready", "waiting_sections"].includes(state.status) || state.lesson_status === "failed";
+    const canContinue = upcoming || (sentence?.duration || 0) / speed >= 6 ||
+      ["ready", "waiting_sections"].includes(state.status) || state.lesson_status === "failed";
     if (readingBuffer.current && !canContinue) { setBuffering(true); return; }
     readingBuffer.current = false; setBuffering(false);
     attempts.current[currentSlot] += 1;

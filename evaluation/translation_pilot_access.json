@@ -1,0 +1,10 @@
+{
+  "repository": "ai4bharat/indictrans2-en-indic-dist-200M",
+  "revision": "2cfd0a20057756d756bf3e53528f492afc52f91a",
+  "authenticated": true,
+  "enabled": false,
+  "status": "downloaded",
+  "gated": "auto",
+  "directory": "/home/testuser/Desktop/AI-Tutor/data/translation_pilot/2cfd0a20057756d756bf3e53528f492afc52f91a",
+  "message": "Downloaded for the isolated pilot only; production remains unchanged until accuracy, latency and RAM checks pass."
+}

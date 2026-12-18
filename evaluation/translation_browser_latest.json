@@ -1,0 +1,23 @@
+{
+  "methodology": "Real browser, CPU IndicTrans2 and installed Piper; isolated text-based PDF with the cached cabinet-secretary English lesson as a deterministic Text-generation fixture. First Hindi request includes cold translator loading; Telugu reuses the loaded model. Times are click/select to audible playback and ready download, not whole-PDF promises.",
+  "languages": {
+    "hi": {
+      "first_playback_ms": 10058,
+      "complete_ms": 20976,
+      "segments": 7
+    },
+    "te": {
+      "first_playback_ms": 4221,
+      "complete_ms": 14140,
+      "segments": 7
+    },
+    "hi-cached": {
+      "first_playback_ms": 162,
+      "complete_ms": 205,
+      "segments": 7
+    }
+  },
+  "metrics": {
+    "qwen_native_calls": 0
+  }
+}

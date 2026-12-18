@@ -1,0 +1,14 @@
+[
+  {
+    "case": "meaning_reversal",
+    "source": "Each Union takes O(1) time.",
+    "output": "हर Union में O(1) समय नहीं लगता है।",
+    "result": "accepted"
+  },
+  {
+    "case": "valid_technical_translation_rejected",
+    "source": "The cabinet secretary oversees civil servants.",
+    "output": "कैबिनेट सचिव सिविल सेवकों की निगरानी करता है।",
+    "result": "ValueError: Narration omitted technical terminology or notation."
+  }
+]

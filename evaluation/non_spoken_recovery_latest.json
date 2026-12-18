@@ -1,0 +1,46 @@
+[
+  {
+    "language": "hi",
+    "status": "ready",
+    "seconds": 22.973,
+    "completed": 49,
+    "total": 49,
+    "error": null,
+    "samples": [
+      {
+        "source": "Union List: The Centre has exclusive authority over 100 subjects (originally 97).",
+        "spoken": "Union सूचीः केंद्र के पास 100 विषयों (मूल रूप से 97) पर विशेष अधिकार है।"
+      },
+      {
+        "source": "A worked example of calculating the value of a vote for an MLA in a state with a population of 10,000 and 2 elected members: Value of vote = 10,000 / 2 * 1/100 = 50.",
+        "spoken": "10,000 और 2 निर्वाचित सदस्यों की आबादी वाले राज्य में MLA के लिए वोट के मूल्य की गणना करने का एक कार्यशील उदाहरण हैः वोट का मूल्य = 10,000 / 2 * 1/100 = 50।"
+      },
+      {
+        "source": "The 10th Finance Commission recommended that 29% of the total income from central taxes and duties be allocated to the states, under the 'Alternative Scheme of Devolution'.",
+        "spoken": "10th वित्त आयोग ने सिफारिश की कि केंद्रीय करों से कुल आय का 29% और'हस्तांतरण की वैकल्पिक योजना'के तहत राज्यों को शुल्क आवंटित किए जाएँ।"
+      }
+    ]
+  },
+  {
+    "language": "te",
+    "status": "ready",
+    "seconds": 22.548,
+    "completed": 49,
+    "total": 49,
+    "error": null,
+    "samples": [
+      {
+        "source": "Union List: The Centre has exclusive authority over 100 subjects (originally 97).",
+        "spoken": "Union జాబితాః 100 విషయాలపై (వాస్తవానికి 97) కేంద్రానికి ప్రత్యేక అధికారం ఉంది."
+      },
+      {
+        "source": "A worked example of calculating the value of a vote for an MLA in a state with a population of 10,000 and 2 elected members: Value of vote = 10,000 / 2 * 1/100 = 50.",
+        "spoken": "ఒక రాష్ట్రంలో ఒక MLA కోసం ఓటు విలువను లెక్కించడానికి ఒక పని చేసిన ఉదాహరణ ఎన్నికైన సభ్యుల జనాభా 10,000 మరియు 2: ఓటు విలువ = 10,000 / 2 * 1/100 = 50."
+      },
+      {
+        "source": "The 10th Finance Commission recommended that 29% of the total income from central taxes and duties be allocated to the states, under the 'Alternative Scheme of Devolution'.",
+        "spoken": "కేంద్ర పన్నుల నుండి వచ్చే మొత్తం ఆదాయంలో 10th ను 29% గా ఉండాలని ఆర్థిక సంఘం సిఫారసు చేసింది. మరియు'ప్రత్యామ్నాయ పంపిణీ పథకం'కింద రాష్ట్రాలకు సుంకాలను కేటాయించాలి."
+      }
+    ]
+  }
+]

@@ -5,9 +5,9 @@ import WebSupplement from "./WebSupplement";
 import { PDFPageLink, pdfPageUrl } from "./PDFPageViewer";
 
 const levels = [
-  ["easy", "Easy", "Start with the basics, everyday analogies and simple examples."],
-  ["intermediate", "Intermediate", "Study the PDF’s terminology, formulas, methods and worked examples."],
-  ["expert", "Expert", "Work through each source section in depth, with analysis wherever the PDF supports it."],
+  ["easy", "Easy"],
+  ["intermediate", "Intermediate"],
+  ["expert", "Expert"],
 ];
 const supplementLabels = {
   analogy: "Generated analogy",
@@ -238,7 +238,6 @@ export default function ModuleLesson({ id, moduleId, api, sourceNotes, level, se
         ))}
       </div>
       <div role="tabpanel" id="lesson-panel" aria-labelledby={"lesson-tab-" + level}>
-        <p>{levels.find(([key]) => key === level)[2]}</p>
         {error ? <p role="alert">{error} <button onClick={() => setRetry((n) => n + 1)}>Retry</button></p> :
           !selected ? <p role="status">Checking for a saved lesson…</p> :
           selected.status === "idle" ? <p role="status">Starting your lesson…</p> :

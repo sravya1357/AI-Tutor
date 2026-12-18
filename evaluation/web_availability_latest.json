@@ -1,0 +1,24 @@
+{
+  "status": "ready",
+  "message": null,
+  "error_code": null,
+  "timings": {
+    "search_seconds": 3.2881,
+    "preparation_seconds": 0.0085,
+    "ranking_seconds": 3.3611,
+    "model_wait_seconds": 4.7208,
+    "generation_seconds": 19.3304,
+    "queue_seconds": 0.0028,
+    "first_token_seconds": 3.6236793620000753,
+    "first_text_seconds": 4.135299715999281,
+    "continuations": 0,
+    "output_tokens": 211,
+    "prompt_tokens": 401,
+    "load_seconds": 0.0058,
+    "prompt_eval_seconds": 3.5087,
+    "eval_seconds": 15.7064,
+    "request_first_text_seconds": 15.5728
+  },
+  "elapsed_seconds": 30.804,
+  "query": "Unit-2 Qualifications for Election as President minister president prime ministers powers power"
+}

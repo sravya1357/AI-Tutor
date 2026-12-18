@@ -236,16 +236,25 @@ English narration defaults to the Indian accent. Set
 Changing the voice invalidates only derived audio; saved text and slides remain
 available. Older recordings are retained, and new audio uses the selected voice.
 
-Select English, Telugu or Hindi in Audio. Qwen writes a natural teaching script
-**directly in the selected language**, using small batches of the selected
-cached PDF lesson and difficulty. There is no English draft, translation or
-back-translation call. Native Telugu/Hindi explanations can keep English
-technical terminology. Numbers, technical anchors, segment/source IDs,
-writing system and repetition are validated before scripts are saved or spoken.
-Hindi/Telugu are prepared one source segment at a time to avoid mixed-language or omitted later segments. A wrong-language segment gets at most one automatic regeneration from its original source within the same timeout; there is no translation pass. Hindi instructions use a native-language system prompt without the unrelated sensor example. Named subjects are retained as anchors alongside technical terms. These checks do not establish full multilingual semantic accuracy; human
-review of factual meaning and pronunciation remains necessary, particularly
-with Qwen3 1.7B. Invalid output stops preparation with a retryable error; no
-replacement language or unsupported narration is silently played.
+Select English, Telugu or Hindi in Audio. English reads the saved lesson directly,
+preserving every sentence and its order without another Qwen call. With
+`AUDIO_TRANSLATION_BACKEND=indictrans`, Hindi and
+Telugu translate the selected cached PDF lesson directly using the approved
+local CPU translator, then synthesize with the verified language-specific Piper
+voice. Native audio makes no extra Qwen calls. The selected difficulty and its
+examples come from that saved lesson; this path does not invent additional
+content. Formulas, numbers and technical anchors are protected, and script
+language, source IDs and repetition are validated before caching or synthesis.
+Long inputs are split without truncating source information. Invalid output
+stops preparation with a retryable error; no replacement language is played.
+Scripts and WAVs are cached separately. Playback starts when a sufficiently long
+first clip is ready, while subsequent sentences continue preparing. Short clips
+retain a buffer to reduce pauses. Human review remains necessary for specialized
+terminology, mixed-language pronunciation and factual errors in the source lesson.
+Audio preparation removes display markup (headings, bullets, emphasis, link
+destinations and code fences) while retaining readable labels, code and formulas.
+Generated formatting is normalized before validation; internal reasoning and
+unresolved model placeholders remain rejected.
 
 Piper is selected only after installed voice/configuration checks and a real
 nonempty WAV synthesis probe (once per voice/configuration per process). No
@@ -364,3 +373,61 @@ accuracy. `TUTOR_PYTHON` and `TUTOR_BROWSER` can override executables.
 Slides use up to four concept cards with PDF figure crops when relevant, or source-grounded concept/process diagrams. Original explanations stay in speaker notes. Missing-image placeholders are skipped. This formatting runs locally without another model generation or web request.
 
 Knowledge has one sidebar dropdown with Text, Audio and Slide presentations as format buttons. Select PDFs from the Dashboard; PDF names are not listed in the sidebar. Archived PDFs and their restore/delete actions remain on the History page. Its main view lists every module for the selected PDF. Opening a PDF from the dashboard defaults to Text; choosing a sidebar format applies to the current module and subsequent module selections. Format buttons have no nested document/module dropdowns.
+
+
+### Audio script and waveform caches
+
+Validated narration batches are also stored under each PDF's `media/scripts/`,
+independently of voice files. Keys include document, module, difficulty, language,
+source version/text and generation settings. Changing a voice prepares its new
+WAVs while reusing matching scripts. Valid old artifact-local scripts are still
+read and migrated when preparation resumes; existing ready recordings are not
+invalidated. This is a cache improvement, not a claim that previously generated
+Hindi/Telugu scripts have passed bilingual factual review.
+
+A separate `media/speech/` cache keys WAVs by actual normalized spoken text,
+language and voice identity (including voice files, speaker and synthesis
+revision). Completed WAVs use hard links where supported, with copies as the
+fallback. Missing clips can be repaired without calling Qwen or Piper again;
+invalid WAVs are resynthesized. PDF archival/restoration includes both caches,
+and permanent History deletion removes them with that PDF.
+
+### Offline audio translation
+
+The approved `ai4bharat/indictrans2-en-indic-dist-200M` CPU backend has been
+installed and tested locally for Hindi and Telugu. To reproduce on another machine,
+accept access to that repository, authenticate locally, and run:
+
+```bash
+.venv/bin/hf auth login
+.venv/bin/python scripts/setup_audio_translator.py --check
+.venv/bin/python scripts/setup_audio_translator.py --download
+.venv/bin/python -m pip install -r requirements-audio-translation.txt
+```
+
+Set `AUDIO_TRANSLATION_BACKEND=indictrans` in the backend `.env` and restart the
+backend. The repository default remains `qwen` for machines without these optional
+assets. Never put tokens in chat or source control. The setup utility pins revision
+`2cfd0a20057756d756bf3e53528f492afc52f91a`, downloads one weight format, and writes
+checksums. Runtime verifies the local model files before loading reviewed model
+code; it does not download models or require a network connection. Setup alone
+does not enable the backend. `AUDIO_TRANSLATOR_*` settings control CPU threads,
+beam count, timeout and local model directory. English and slide caches retain
+their existing configuration; native cache keys include translator settings.
+
+Actual tests used existing basic, mathematical and advanced cached content in both
+languages (18 translations), installed Piper voices, and an isolated browser PDF.
+Browser Hindi first playback was 10.058 s including cold loading, Telugu 4.221 s
+with the translator loaded, and cached Hindi replay 0.162 s. The seven-sentence
+lessons completed in 20.976 s and 14.140 s respectively; these figures exclude
+initial PDF/Text generation and are not promises for arbitrary modules.
+The separate translator/Piper integration process peaked at 2141.3 MiB RSS.
+No native-speaker listening panel or pronunciation score is claimed.
+See `evaluation/audio_cache_implementation.md` and the linked raw results for
+methodology, limitations and historical Qwen failures.
+
+```bash
+.venv/bin/python evaluation/audio_cache_latency.py
+.venv/bin/python evaluation/indictrans_integration_check.py
+PLAYWRIGHT_BROWSERS_PATH=/tmp/tutor-browsers node smoke_translation.mjs
+```

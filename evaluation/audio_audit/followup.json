@@ -1,0 +1,37 @@
+{
+  "telugu_prefix": {
+    "python_peak_rss_mib": 53.6,
+    "system_peak_used_mib": 6762.6,
+    "value": {
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"text\": \"స్వరూప కల్యాణ అధికారిత్వం (TERM_0_X) మొదటి విభాగానికి సంబంధించిన అనుమతిలను నిర్వహణ చేయడ"
+      },
+      "done_reason": "length",
+      "eval_count": 128,
+      "eval_duration": 9258967000,
+      "prompt_eval_count": 163,
+      "prompt_eval_duration": 726546000,
+      "load_duration": 1004486,
+      "total_duration": 10040726804
+    },
+    "status": "completed",
+    "seconds": 10.0988,
+    "caveat": "Separate 128-token prefix diagnostic of the same masked-translation prompt. Deliberately incomplete, never used as lesson audio. Not the discarded full-budget completion from the original trial."
+  },
+  "back_translation": {
+    "python_peak_rss_mib": 258.8,
+    "system_peak_used_mib": 6855.9,
+    "value": {
+      "original_english": "The Union Algorithm's performance is described as follows: n-1 union operations are performed on n elements, resulting in a degenerate tree. Each union operation takes O(1) time, and all n-1 operations collectively take O(n) time. This implies that the algorithm's time complexity is linear in the number of elements, n.",
+      "hindi_translation": "The Union एलगोरिदम के प्रदर्शन निम्नाती है: n-1 union operations लिया जाता है, n अंकित वस्तुओं पर, जो एक देहिक बाइनरी ट्री के रूप में बदल देते है। प्रति union operation अवधि O(1) है, और सभी n-1 operations एकता आवश्यक अवधि O(n) है। इसके बाद यह तय किया जाता है कि एलगोरिदम की समय गति n वस्तुओं की संख्या में लाभप्रद है।",
+      "back_translation": "Excerpts: {\"source\": \"The Union algorithm's demonstration is as follows: n-1 union operations are performed, n annotated items are processed, which are transformed into a dehik binary tree. Each union operation takes O(1) time, and all n-1 operations require O(n) time. After this, it is decided that the algorithm's time complexity is beneficial for n items.",
+      "keyword_coverage": 0.6,
+      "english_minilm_similarity": 0.8819727158395175,
+      "would_pass_old_thresholds": false
+    },
+    "status": "completed",
+    "seconds": 11.0391,
+    "caveat": "One diagnostic only, not a reliable semantic-accuracy score. Adds one Qwen call and the existing English MiniLM model. HF_HUB_OFFLINE=1 prevents downloads."
+  }
+}

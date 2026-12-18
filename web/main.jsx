@@ -411,7 +411,7 @@ function App() {
                 expanded={expanded} setExpanded={setExpanded} sourceNotes={() => setModuleId("")} /> :
                 <MediaLesson key={current.id + ":" + moduleId + ":" + format} id={current.id}
                   moduleId={moduleId} api={api} format={format} level={level} setLevel={setLevel}
-                  expanded={!!expanded[level]} setExpanded={() => setExpanded((old) => ({ ...old, [level]: !old[level] }))}
+                  expanded={!!expanded[level]}
                   sourceNotes={() => setModuleId("")} openModule={(next) => setModuleId(next)} /> :
                 <ModuleList key={current.id} id={current.id} name={current.name} format={format}
                   api={api} openModule={(next) => { setModuleId(next); setLevel("easy"); setExpanded({}); }} />
